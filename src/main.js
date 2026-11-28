@@ -26,6 +26,7 @@ import { createEconomyManager } from './economy.js';
 import { createUIManager } from './ui.js';
 import { createNetworkManager } from './network.js';
 import { createUpdaterManager } from './updater.js';
+import { createMobileControls } from './mobileControls.js';
 
 const canvas = document.getElementById('game-canvas');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -459,9 +460,11 @@ const updater = createUpdaterManager({
   onChange: (snap) => ui.renderUpdaterSettings(snap),
   onToast: (msg, kind) => ui.addToast(msg, kind),
 });
+const mobileCtrl = createMobileControls(playerCtrl, {});
 
-ui.bindStaticControls(() => state, net, updater);
+ui.bindStaticControls(() => state, net, updater, mobileCtrl);
 playerCtrl.bindEvents(() => state);
+mobileCtrl.bindEvents(() => state);
 ui.showClassSelection(saveData);
 net.fetchLanInfo();
 updater.init();
@@ -529,6 +532,9 @@ function animate(now) {
 
     sound.updateContinuous(dt, state.train, state.player, state.paused);
     ui.updateHUD(dt, state);
+    mobileCtrl.update(state);
+  } else {
+    mobileCtrl.update(null);
   }
 
   renderer.render(scene, camera);

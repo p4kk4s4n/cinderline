@@ -1,6 +1,6 @@
 // Automatic App Updates & PWA Install Manager (SemVer + Service Worker + Settings persistence)
 
-export const APP_VERSION = '1.1.1';
+export const APP_VERSION = '1.1.2';
 const REPO_SLUG = 'p4kk4s4n/cinderline';
 const PREF_KEY = 'cinderline_updater_v1';
 

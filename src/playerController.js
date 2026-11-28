@@ -47,6 +47,11 @@ export function createPlayerController(scene, camera, domElement, matLib, trainS
   let mouseDownLeft = false;
   let mouseDownRight = false;
   let chipCooldown = 0;
+  let touchFwd = 0;
+  let touchStrafe = 0;
+  let touchSprint = false;
+  let touchJump = false;
+  let touchFire = false;
 
   // Player Headlamp / Lantern PointLight + SpotLight
   const headlamp = new THREE.SpotLight(0xffe1a0, 0, 48, Math.PI / 4.2, 0.5, 1.2);
@@ -617,7 +622,7 @@ export function createPlayerController(scene, camera, domElement, matLib, trainS
           swivel.rotation.x = Math.max(-0.4, Math.min(0.45, player.pitch));
         }
 
-        if (mouseDownLeft && !state.modalOpen && t.turretCooldown <= 0) {
+        if ((mouseDownLeft || touchFire) && !state.modalOpen && t.turretCooldown <= 0) {
           t.turretCooldown = 0.12;
           state.combat?.fireTurretShot(t, player.yaw, player.pitch, state);
         }
@@ -636,6 +641,8 @@ export function createPlayerController(scene, camera, domElement, matLib, trainS
         if (keys.has('KeyS')) fwd -= 1;
         if (keys.has('KeyD')) strafe += 1;
         if (keys.has('KeyA')) strafe -= 1;
+        fwd += touchFwd;
+        strafe += touchStrafe;
         if (keys.has('ArrowLeft')) player.yaw += 1.9 * dt;
         if (keys.has('ArrowRight')) player.yaw -= 1.9 * dt;
         if (keys.has('ArrowUp')) player.pitch = Math.min(1.38, player.pitch + 1.5 * dt);
@@ -643,12 +650,14 @@ export function createPlayerController(scene, camera, domElement, matLib, trainS
       }
 
       const len = Math.hypot(fwd, strafe);
-      if (len > 0) {
+      if (len > 1) {
         fwd /= len;
         strafe /= len;
       }
 
-      const wantsSprint = (keys.has('ShiftLeft') || keys.has('ShiftRight')) && fwd > 0 && !player.crouching;
+      const wantsSprint =
+        ((keys.has('ShiftLeft') || keys.has('ShiftRight')) && fwd > 0 && !player.crouching) ||
+        (touchSprint && !player.crouching);
       let moveSpeed = 6.2;
       if (player.crouching) {
         moveSpeed = 3.5;
@@ -678,7 +687,7 @@ export function createPlayerController(scene, camera, domElement, matLib, trainS
       resolvePlayerCollisions(state, prevX, prevDist);
 
       // Jump
-      if (!state.modalOpen && keys.has('Space') && player.grounded) {
+      if (!state.modalOpen && (keys.has('Space') || touchJump) && player.grounded) {
         player.vy = 7.6;
         player.grounded = false;
         if (player.onTrain && Math.abs(train.speed) > 2) {
@@ -760,7 +769,7 @@ export function createPlayerController(scene, camera, domElement, matLib, trainS
     itemMgr.updateWeldGhost(state, player.carriedItem, player.carryRotY);
 
     // Trigger continuous automatic fire / melee hold
-    if (mouseDownLeft && !state.modalOpen && !player.mountedTurret && !player.carriedItem) {
+    if ((mouseDownLeft || touchFire) && !state.modalOpen && !player.mountedTurret && !player.carriedItem) {
       state.combat?.tryUseActiveItem(state);
     }
   }
@@ -901,6 +910,22 @@ export function createPlayerController(scene, camera, domElement, matLib, trainS
     handleInteract,
     handleWeldOrReload,
     handleStowSack,
+    setTouchMove(fwd, strafe, sprinting) {
+      touchFwd = fwd;
+      touchStrafe = strafe;
+      touchSprint = !!sprinting;
+    },
+    addLookDelta(dx, dy) {
+      const sens = 0.0046;
+      player.yaw -= dx * sens;
+      player.pitch = Math.max(-1.38, Math.min(1.38, player.pitch - dy * sens));
+    },
+    setTouchJump(held) {
+      touchJump = !!held;
+    },
+    setTouchFire(held) {
+      touchFire = !!held;
+    },
     update,
     bindEvents,
   };

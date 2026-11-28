@@ -15,7 +15,7 @@ Drive an ironclad steam locomotive 80,000 meters across a cinder-choked industri
   - *Unlocked by Default:* **The Plague Doctor**, **The Deep-Shaft Miner**
   - *Unlockable:* **The Ironclad Conductor** (20,000m), **The Bounty Hunter** (\$1,500 bounties), **The Alchemist / Arsonist** (survive a Blood Eclipse Night), **The Clockwork Automaton** (complete an 80km run).
 - **10km Clockwork Garrison Outposts & AI Crewmates:** Automated perimeter turrets, physical **Smelter Chute** & Trading Post, Quartermaster, Gunsmith & Weapon Upgrades, and Mercenary Barracks to hire AI **Rifleman Guards** and **Steam Engineers**.
-- **PWA Install & Automatic Updates in Settings:** Built-in Service Worker (`sw.js`), `manifest.webmanifest`, `version.json` polling (on boot, foreground, and 15-minute interval), safe idle/next-load auto-install, and an **Install App** button inside **Settings & Updates**.
+- **PWA Install, Tablet/Mobile Touch Controls & Auto-Updates:** Built-in Service Worker (`sw.js`), `manifest.webmanifest`, Roblox-style tablet/mobile touch controls (left-half dynamic thumbstick with outer-rim auto-sprint, right-half drag camera look, bottom-right Jump + contextual Action cluster, tappable Hotbar & Sack), `version.json` polling, and **Settings & Updates** with an **Install App** button.
 
 ---
 

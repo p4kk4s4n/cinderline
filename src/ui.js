@@ -78,6 +78,7 @@ export function createUIManager(callbacks) {
     setUpdStatus: document.getElementById('set-upd-status'),
     chkAutoUpdate: document.getElementById('chk-auto-update'),
     selInstallMode: document.getElementById('sel-install-mode'),
+    selTouchMode: document.getElementById('sel-touch-mode'),
     btnCheckUpdates: document.getElementById('btn-check-updates'),
     btnInstallUpdate: document.getElementById('btn-install-update'),
     btnInstallApp: document.getElementById('btn-install-app'),
@@ -641,7 +642,7 @@ export function createUIManager(callbacks) {
             ? `×${slot.count}`
             : ''
           : '';
-        return `<div class="hotbar-slot ${idx === player.activeSlot ? 'active' : ''}">
+        return `<div class="hotbar-slot ${idx === player.activeSlot ? 'active' : ''}" data-slot="${idx}">
           <span class="slot-key">${idx + 1}</span>
           <span class="slot-name">${d ? d.name : '—'}</span>
           <span class="slot-count">${countStr}</span>
@@ -784,13 +785,37 @@ export function createUIManager(callbacks) {
     }
   }
 
-  function bindStaticControls(getState, net, updater) {
+  function bindStaticControls(getState, net, updater, mobileCtrl) {
     getStateRef = getState;
     netRef = net || null;
     els.btnOpenSettings?.addEventListener('click', openSettingsModal);
     els.btnPauseSettings?.addEventListener('click', openSettingsModal);
     els.chkAutoUpdate?.addEventListener('change', () => updater?.setAutoUpdate(els.chkAutoUpdate.checked));
     els.selInstallMode?.addEventListener('change', () => updater?.setInstallMode(els.selInstallMode.value));
+    if (els.selTouchMode && mobileCtrl) {
+      els.selTouchMode.value = mobileCtrl.mode;
+      els.selTouchMode.addEventListener('change', () => {
+        mobileCtrl.setMode(els.selTouchMode.value);
+        addToast(`Touch Controls: ${els.selTouchMode.value.toUpperCase()}`, 'info');
+      });
+    }
+    els.hudHotbar?.addEventListener('click', (e) => {
+      const slotEl = e.target.closest('.hotbar-slot');
+      const st = getState();
+      if (!slotEl || !st || !st.running || st.modalOpen) return;
+      const idx = parseInt(slotEl.dataset.slot, 10);
+      if (!Number.isNaN(idx)) {
+        st.player.activeSlot = idx;
+        st.combat?.onSlotChanged();
+      }
+    });
+    els.hudSackPill?.addEventListener('click', () => {
+      const st = getState();
+      if (st && st.running && st.player.alive) {
+        if (els.modalSack.classList.contains('hidden')) openSackModal(st);
+        else closeAllModals(st);
+      }
+    });
     els.btnCheckUpdates?.addEventListener('click', () => updater?.checkForUpdates(true));
     els.btnInstallUpdate?.addEventListener('click', () => updater?.installUpdate());
     els.btnInstallApp?.addEventListener('click', () => updater?.promptInstallApp());
