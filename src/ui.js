@@ -35,6 +35,7 @@ export function createUIManager(callbacks) {
 
     coopNameInput: document.getElementById('coop-name-input'),
     btnCoopSolo: document.getElementById('btn-coop-solo'),
+    btnCoopBots: document.getElementById('btn-coop-bots'),
     btnCoopHost: document.getElementById('btn-coop-host'),
     btnCoopJoin: document.getElementById('btn-coop-join'),
     coopStatusLine: document.getElementById('coop-status-line'),
@@ -708,7 +709,11 @@ export function createUIManager(callbacks) {
   }
 
   function updateCoopLanInfo(info) {
-    if (!els.coopStatusLine || !info) return;
+    if (!els.coopStatusLine) return;
+    if (!info) {
+      els.coopStatusLine.textContent = 'Web Mode • Play Solo or Solo + AI Bots now (run "npm start" locally for Wi-Fi Co-op)';
+      return;
+    }
     if (!netRef || netRef.mode === 'solo') {
       els.coopStatusLine.textContent = `Solo Mode • Wi-Fi LAN URL for up to 4 players: ${info.url}`;
     }
@@ -717,13 +722,23 @@ export function createUIManager(callbacks) {
   function updateCoopLobby(info) {
     const mode = info?.mode || 'solo';
     els.btnCoopSolo?.classList.toggle('active-dbg', mode === 'solo');
+    els.btnCoopBots?.classList.toggle('active-dbg', mode === 'bots');
     els.btnCoopHost?.classList.toggle('active-dbg', mode === 'host');
     els.btnCoopJoin?.classList.toggle('active-dbg', mode === 'client');
 
     if (mode === 'solo') {
       els.btnLaunchRun.disabled = false;
       els.btnLaunchRun.textContent = 'BOARD THE CINDERLINE';
-      els.coopStatusLine.textContent = `Solo Mode • Wi-Fi LAN URL: ${info?.lanUrl || window.location.origin}`;
+      els.coopStatusLine.textContent = info?.lanAvailable === false
+        ? 'Web Mode • Play Solo or Solo + AI Bots now (run "npm start" locally for Wi-Fi Co-op)'
+        : `Solo Mode • Wi-Fi LAN URL: ${info?.lanUrl || window.location.origin}`;
+      return;
+    }
+
+    if (mode === 'bots') {
+      els.btnLaunchRun.disabled = false;
+      els.btnLaunchRun.textContent = 'LAUNCH SOLO + 2 AI BOTS';
+      els.coopStatusLine.textContent = 'Solo + AI Bots • Starts with Rifleman Guard & Steam Engineer aboard ([V] to command)';
       return;
     }
 
@@ -786,8 +801,10 @@ export function createUIManager(callbacks) {
       });
     }
     els.btnCoopSolo?.addEventListener('click', () => {
-      netRef?.disconnect();
-      updateCoopLobby({ mode: 'solo', roster: [], lanUrl: netRef?.lanUrl });
+      netRef?.setBotMode(false);
+    });
+    els.btnCoopBots?.addEventListener('click', () => {
+      netRef?.setBotMode(true);
     });
     els.btnCoopHost?.addEventListener('click', () => {
       netRef?.connect(true, els.coopNameInput?.value, lastSaveRef?.selectedClass || 'doctor');

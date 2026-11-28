@@ -21,10 +21,13 @@ Drive an ironclad steam locomotive 80,000 meters across a cinder-choked industri
 
 ## Quick Start
 
-### Solo or 1–4 Player Wi-Fi Co-op (Recommended)
+### Play Online (GitHub Pages — Solo & Solo + AI Bots)
+- Open the deployed GitHub Pages URL directly in any modern browser to play **Solo** or **Solo + AI Bots** (with 2 AI crewmates aboard), install as a PWA via **Settings & Updates → Install App**, and receive automatic updates.
+
+### Local 1–4 Player Wi-Fi Co-op (`npm start`)
 1. Run `start.bat` (Windows) or start the zero-dependency Node.js server:
    ```bash
-   node server.mjs
+   npm start
    ```
 2. Open **`http://localhost:8080/`** in your browser.
 3. For **2–4 Player Wi-Fi Co-op**, click **Host Wi-Fi (1–4P)** and share the displayed LAN URL (e.g. `http://192.168.x.x:8080`) with teammates on the same Wi-Fi so they can click **Join Wi-Fi**.

@@ -39,7 +39,8 @@ export function createNetworkManager(scene, matLib, callbacks) {
 
   let ws = null;
   let connected = false;
-  let mode = 'solo'; // 'solo' | 'host' | 'client'
+  let lanAvailable = false;
+  let mode = 'solo'; // 'solo' | 'bots' | 'host' | 'client'
   let playerId = null;
   let hostId = null;
   let roster = [];
@@ -136,20 +137,34 @@ export function createNetworkManager(scene, matLib, callbacks) {
 
   async function fetchLanInfo() {
     try {
-      const res = await fetch('/api/lan-info', { cache: 'no-store' });
+      const res = await fetch('./api/lan-info', { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
+        lanAvailable = true;
         lanUrl = data.url || window.location.origin;
         callbacks.onLanInfo?.(data);
         return data;
       }
     } catch {
-      // Running on non-Node fallback server
+      // Static hosting (e.g. GitHub Pages) without local Node.js WebSocket server
     }
+    lanAvailable = false;
+    callbacks.onLanInfo?.(null);
     return null;
   }
 
+  function setBotMode(enabled) {
+    disconnect();
+    mode = enabled ? 'bots' : 'solo';
+    callbacks.onLobbyUpdate?.({ mode, roster: [], lanUrl, lanAvailable });
+  }
+
   function connect(wantHost, playerName, classId) {
+    if (!lanAvailable) {
+      setBotMode(true);
+      callbacks.onLobbyError?.('Static web host detected — switched to Solo + AI Bots! Run "npm start" locally for Wi-Fi LAN Co-op.');
+      return;
+    }
     disconnect();
     localName = (playerName || localName).trim().slice(0, 18) || 'Engineer';
     mode = wantHost ? 'host' : 'client';
@@ -398,10 +413,13 @@ export function createNetworkManager(scene, matLib, callbacks) {
 
   return {
     get isMultiplayer() {
-      return connected && mode !== 'solo';
+      return connected && (mode === 'host' || mode === 'client');
     },
     get isHost() {
-      return mode === 'host' || mode === 'solo';
+      return mode === 'host' || mode === 'solo' || mode === 'bots';
+    },
+    get lanAvailable() {
+      return lanAvailable;
     },
     get mode() {
       return mode;
@@ -419,6 +437,7 @@ export function createNetworkManager(scene, matLib, callbacks) {
       return localName;
     },
     fetchLanInfo,
+    setBotMode,
     connect,
     disconnect,
     updateProfile(name, classId) {

@@ -410,8 +410,20 @@ function startRun(seedOverride = null) {
 
   playerCtrl.initForClass(clsDef);
   worldMgr.update(0, state);
+
+  // Solo + AI Bots mode (works everywhere, including static GitHub Pages)
+  if (net.mode === 'bots') {
+    crewMgr.hireCrew('rifleman', -0.95, trainSys.train.dist - 5.6, state);
+    crewMgr.hireCrew('engineer', 0.95, trainSys.train.dist - 13.6, state);
+  }
+
   ui.showInGameHUD(state);
-  ui.addToast(`Boarded as ${clsDef.name}. Stoke firebox [E] & pull Throttle Lever!`, 'info');
+  ui.addToast(
+    net.mode === 'bots'
+      ? `Boarded as ${clsDef.name} with 2 AI Bots aboard! Press [V] to toggle Hold/Follow.`
+      : `Boarded as ${clsDef.name}. Stoke firebox [E] & pull Throttle Lever!`,
+    'info'
+  );
 }
 
 function updateFinale(dt, st) {
