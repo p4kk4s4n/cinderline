@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cinderline: 80km to Salvation</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.min.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+  <div id="vignette-overlay"></div>
+  <div id="damage-flash"></div>
+
+  <!-- PRE-RUN CLASS SELECTION SCREEN -->
+  <div id="class-select-screen" class="screen-overlay active">
+    <div class="parchment-shell">
+      <header class="title-header">
+        <div class="brass-rivet tl"></div><div class="brass-rivet tr"></div>
+        <div class="brass-rivet bl"></div><div class="brass-rivet br"></div>
+        <p class="eyebrow">IRONBOUND EXTRACTION RAILWAY • SECTOR IX</p>
+        <h1>CINDERLINE: 80KM TO SALVATION</h1>
+        <p class="subtitle">Stoke the firebox. Weld your armor. Haul bounties through the ash-choked wasteland to the Salvation Viaduct.</p>
+        <div id="career-ledger" class="career-ledger"></div>
+      </header>
+
+      <div id="class-grid" class="class-grid"></div>
+
+      <div class="coop-bar">
+        <div class="coop-controls">
+          <input id="coop-name-input" class="coop-input" type="text" maxlength="18" placeholder="Your Name" />
+          <button id="btn-coop-solo" class="brass-btn mini active-dbg">Solo</button>
+          <button id="btn-coop-host" class="brass-btn mini">Host Wi-Fi (1–4P)</button>
+          <button id="btn-coop-join" class="brass-btn mini">Join Wi-Fi</button>
+        </div>
+        <div id="coop-status-line" class="coop-status muted-text">Solo Mode • Up to 4 players can join over the same Wi-Fi</div>
+      </div>
+
+      <footer class="class-footer">
+        <div class="controls-strip">
+          <span><b>WASD</b> Move</span>
+          <span><b>Shift</b> Sprint</span>
+          <span><b>E</b> Interact / Throttle / Crank</span>
+          <span><b>R</b> Weld / Reload</span>
+          <span><b>F / X</b> Stow Sack</span>
+          <span><b>Tab</b> 10-Slot Sack</span>
+          <span><b>V</b> Crew Stance</span>
+          <span><b>F9</b> Playtest Tools</span>
+        </div>
+        <div class="launch-actions">
+          <button id="btn-open-settings" class="brass-btn">Settings & Updates</button>
+          <button id="btn-launch-run" class="brass-btn primary">BOARD THE CINDERLINE</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- IN-GAME DIEGETIC HUD -->
+  <div id="hud" class="hidden">
+    <!-- Top Center Odometer & Outpost Countdown -->
+    <div class="hud-top-center brass-panel">
+      <div class="odometer-row">
+        <span id="hud-dist" class="mono-num">0m / 80,000m</span>
+        <span class="sep">•</span>
+        <span id="hud-next-outpost" class="amber-text">10,000m to Garrison #1</span>
+      </div>
+      <div class="progress-track">
+        <div id="hud-dist-fill" class="progress-fill"></div>
+      </div>
+      <div id="hud-finale-bar" class="finale-bar hidden">
+        <span id="hud-finale-text">SALVATION DRAWBRIDGE: 0% — CRANK WINCH [E] & SURVIVE SIEGE!</span>
+        <div class="progress-track small"><div id="hud-finale-fill" class="progress-fill crimson"></div></div>
+      </div>
+    </div>
+
+    <!-- Top Right Mechanical Clock Dial, Cash & Crew -->
+    <div class="hud-top-right">
+      <div class="clock-card brass-panel">
+        <svg id="clock-svg" viewBox="0 0 80 80" width="64" height="64">
+          <circle cx="40" cy="40" r="36" fill="#17130f" stroke="#b68a3e" stroke-width="4" />
+          <g id="clock-sky-disc">
+            <circle cx="40" cy="18" r="7" fill="#f3b247" />
+            <circle cx="40" cy="62" r="7" fill="#9cb8e3" />
+          </g>
+          <circle cx="40" cy="40" r="36" fill="none" stroke="#423117" stroke-width="2" />
+          <line x1="40" y1="40" x2="40" y2="14" stroke="#e85838" stroke-width="2.5" stroke-linecap="round" />
+          <circle cx="40" cy="40" r="4" fill="#d4a248" />
+        </svg>
+        <div class="clock-meta">
+          <div id="hud-time-label" class="mono-num">DAY 1 • 08:30</div>
+          <div id="hud-phase-label" class="muted-text">Ash-Lit Day</div>
+          <div id="hud-pocket-watch" class="amber-text hidden"></div>
+        </div>
+      </div>
+      <div class="cash-crew-card brass-panel">
+        <div class="cash-row">
+          <span class="label">YOUR WALLET</span>
+          <span id="hud-cash" class="cash-val">$0</span>
+        </div>
+        <div id="hud-squad-list" class="crew-list"></div>
+        <div id="hud-crew-list" class="crew-list"></div>
+      </div>
+    </div>
+
+    <!-- Top Left Controls Quick Hint & Debug Button -->
+    <div class="hud-top-left">
+      <div id="hud-class-badge" class="brass-panel mini-badge"></div>
+      <button id="btn-hud-debug" class="brass-btn mini">Playtest [F9]</button>
+    </div>
+
+    <!-- Center Crosshair, Hitmarker & Interact Prompt -->
+    <div id="crosshair-wrap">
+      <div id="crosshair">+</div>
+      <div id="hitmarker" class="hidden">✕</div>
+      <div id="reload-ring" class="hidden">RELOADING...</div>
+      <div id="enemy-bounty-tag" class="hidden"></div>
+      <div id="interact-prompt" class="hidden"></div>
+    </div>
+
+    <!-- Notification Toasts -->
+    <div id="toast-container"></div>
+
+    <!-- Bottom Left Vitals & Boiler -->
+    <div class="hud-bottom-left brass-panel">
+      <div class="bar-row">
+        <span class="bar-label">HP</span>
+        <div class="bar-track"><div id="hud-hp-fill" class="bar-fill hp"></div></div>
+        <span id="hud-hp-text" class="mono-num">100/100</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">STM</span>
+        <div class="bar-track"><div id="hud-stam-fill" class="bar-fill stam"></div></div>
+        <span id="hud-stam-text" class="mono-num">100</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">FUEL</span>
+        <div class="bar-track"><div id="hud-fuel-fill" class="bar-fill fuel"></div></div>
+        <span id="hud-fuel-text" class="mono-num">75%</span>
+      </div>
+      <div id="hud-train-meta" class="train-meta">SPD: 0 m/s • THROTTLE: NEUTRAL</div>
+      <div id="hud-status-effects" class="status-effects"></div>
+    </div>
+
+    <!-- Bottom Center Hotbar & Ammo -->
+    <div class="hud-bottom-center">
+      <div id="hud-ammo-readout" class="ammo-readout brass-panel hidden"></div>
+      <div id="hud-hotbar" class="hotbar"></div>
+      <div id="hud-sack-pill" class="sack-pill brass-panel">[Tab] Sack: 0 / 10</div>
+    </div>
+  </div>
+
+  <!-- MODALS (Sack, Economy Shops, Pause, Debug, Debrief) -->
+  <div id="modal-sack" class="modal-backdrop hidden">
+    <div class="modal-box brass-panel">
+      <div class="modal-head">
+        <h2>INVENTORY SACK (10 SLOTS)</h2>
+        <button class="brass-btn mini" data-close-modal="modal-sack">Close [Tab]</button>
+      </div>
+      <p id="sack-carry-note" class="muted-text"></p>
+      <div id="sack-grid" class="sack-grid"></div>
+    </div>
+  </div>
+
+  <div id="modal-economy" class="modal-backdrop hidden">
+    <div class="modal-box wide brass-panel">
+      <div class="modal-head">
+        <h2 id="econ-title">OUTPOST FACILITY</h2>
+        <div class="head-right">
+          <span id="econ-cash" class="cash-val">$0</span>
+          <button class="brass-btn mini" data-close-modal="modal-economy">Leave [Esc]</button>
+        </div>
+      </div>
+      <div id="econ-body" class="econ-body"></div>
+    </div>
+  </div>
+
+  <div id="modal-pause" class="modal-backdrop hidden">
+    <div class="modal-box brass-panel">
+      <div class="modal-head">
+        <h2>IRONCLAD PAUSED</h2>
+        <button class="brass-btn mini" data-close-modal="modal-pause">Resume [Esc]</button>
+      </div>
+      <div class="pause-actions">
+        <button id="btn-toggle-mute" class="brass-btn">Audio: ON</button>
+        <button id="btn-pause-settings" class="brass-btn">Settings & Updates</button>
+        <button id="btn-pause-restart" class="brass-btn">Restart Run</button>
+        <button id="btn-pause-classes" class="brass-btn">Return to Class Select</button>
+      </div>
+      <div class="controls-box">
+        <h3>Field Manual & Keybindings</h3>
+        <ul>
+          <li><b>WASD / Space / C / Shift</b> — Move, Jump, Crouch, Sprint</li>
+          <li><b>LMB / RMB</b> — Attack or Fire / Aim Down Sights (or Rotate Weld 45°)</li>
+          <li><b>E / Q</b> — Interact, Stoke Firebox, Throttle Up/Down, Mount Turret, Crank Winch</li>
+          <li><b>R</b> — Weld carried item onto Train / Unweld / Manual Reload</li>
+          <li><b>F / X / G</b> — Quick-Stow to Sack / Stow Carried / Drop Carried</li>
+          <li><b>Tab / 1–5 / V / L</b> — Inventory Sack / Hotbar / Toggle Crew Stance / Headlamp</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS & APP UPDATES MODAL -->
+  <div id="modal-settings" class="modal-backdrop hidden">
+    <div class="modal-box brass-panel">
+      <div class="modal-head">
+        <h2>SETTINGS & APP UPDATES</h2>
+        <button class="brass-btn mini" data-close-modal="modal-settings">Close [Esc]</button>
+      </div>
+      <div class="settings-section">
+        <div class="settings-row">
+          <span>Installed Version:</span>
+          <b id="set-cur-ver" class="mono-num">v1.0.0</b>
+        </div>
+        <div class="settings-row">
+          <span>Latest Deployed Version:</span>
+          <b id="set-lat-ver" class="mono-num">v1.0.0</b>
+        </div>
+        <div class="settings-row">
+          <span>Update Status:</span>
+          <span id="set-upd-status" class="amber-text">Up to date</span>
+        </div>
+        <label class="settings-check">
+          <input id="chk-auto-update" type="checkbox" checked />
+          <span>Enable Automatic Updates (checks on boot, foreground, and every 15 min)</span>
+        </label>
+        <div class="settings-row">
+          <label for="sel-install-mode">Auto-Install Policy:</label>
+          <select id="sel-install-mode" class="coop-input">
+            <option value="idle">Install when idle</option>
+            <option value="next_load">Install on next load</option>
+          </select>
+        </div>
+        <div class="btn-row" style="margin-top: 10px;">
+          <button id="btn-check-updates" class="brass-btn">Check for Updates</button>
+          <button id="btn-install-update" class="brass-btn primary hidden">Install Update Now</button>
+          <button id="btn-install-app" class="brass-btn">Install App</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PLAYTEST DEBUG PANEL (F9) -->
+  <div id="debug-panel" class="debug-panel brass-panel hidden">
+    <div class="modal-head">
+      <h3>PLAYTEST CONTROLS [F9]</h3>
+      <button id="btn-close-debug" class="brass-btn mini">×</button>
+    </div>
+    <div class="debug-section">
+      <label>Speed Multiplier:</label>
+      <div class="btn-row">
+        <button class="brass-btn mini dbg-spd" data-mult="1">1×</button>
+        <button class="brass-btn mini dbg-spd" data-mult="2">2×</button>
+        <button class="brass-btn mini dbg-spd" data-mult="5">5×</button>
+        <button class="brass-btn mini dbg-spd" data-mult="10">10×</button>
+      </div>
+    </div>
+    <div class="debug-section">
+      <label>Track Warp:</label>
+      <div class="btn-row">
+        <button class="brass-btn mini" id="dbg-warp-1k">+1km</button>
+        <button class="brass-btn mini" id="dbg-warp-rocks">Next Ore Rocks</button>
+        <button class="brass-btn mini" id="dbg-warp-house">Next House</button>
+        <button class="brass-btn mini" id="dbg-warp-raider">Next Raider Outpost</button>
+        <button class="brass-btn mini" id="dbg-warp-town">Next Town</button>
+        <button class="brass-btn mini" id="dbg-warp-outpost">Next 10km Outpost</button>
+        <button class="brass-btn mini" id="dbg-warp-80k">80km Bastion</button>
+      </div>
+    </div>
+    <div class="debug-section">
+      <label>Time & Supplies:</label>
+      <div class="btn-row">
+        <button class="brass-btn mini" id="dbg-day">Day</button>
+        <button class="brass-btn mini" id="dbg-night">Night</button>
+        <button class="brass-btn mini" id="dbg-blood">Blood Eclipse</button>
+        <button class="brass-btn mini" id="dbg-cash">+$500</button>
+        <button class="brass-btn mini" id="dbg-fuel">100% Fuel</button>
+        <button class="brass-btn mini" id="dbg-unlock">Unlock All Classes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEBRIEF SCREEN (VICTORY OR DEATH) -->
+  <div id="debrief-screen" class="screen-overlay hidden">
+    <div class="modal-box brass-panel debrief-box">
+      <h1 id="debrief-title">END OF THE LINE</h1>
+      <p id="debrief-subtitle" class="subtitle"></p>
+      <div id="debrief-stats" class="debrief-stats"></div>
+      <div id="debrief-unlocks" class="debrief-unlocks"></div>
+      <div class="launch-actions">
+        <button id="btn-debrief-retry" class="brass-btn primary">DEPLOY AGAIN</button>
+        <button id="btn-debrief-classes" class="brass-btn">CLASS SELECTION</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

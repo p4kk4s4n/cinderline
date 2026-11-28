@@ -1,0 +1,17 @@
+{
+  "name": "Cinderline: 80km to Salvation",
+  "short_name": "Cinderline",
+  "description": "3D Steampunk survival-extraction railway game for 1-4 players.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#1a1511",
+  "theme_color": "#2e241b",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
