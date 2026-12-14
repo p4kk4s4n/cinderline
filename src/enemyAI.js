@@ -262,10 +262,10 @@ export function createEnemyManager(scene, matLib, itemMgr, trainSys, playerCtrl,
       state.notify('Dawn breaks! You survived the Blood Eclipse Night!', 'good');
     }
 
-    // Blend Sky, Fog, Ambient & Moon lighting (Sunlit Brass & Terracotta Frontier)
-    const daySky = new THREE.Color(0x6e655c);
-    const duskSky = new THREE.Color(0x8c5534);
-    const nightSky = state.isBloodMoon ? new THREE.Color(0x28090c) : new THREE.Color(0x101724);
+    // Blend Sky, Fog, Ambient & Moon lighting (Palette A: Sunlit Alabaster & Warm Brass)
+    const daySky = new THREE.Color(0xc9dff0);
+    const duskSky = new THREE.Color(0xebc59e);
+    const nightSky = state.isBloodMoon ? new THREE.Color(0x7d3939) : new THREE.Color(0x3b4d68);
 
     let skyColor;
     if (nightFactor < 0.5) {
@@ -276,13 +276,13 @@ export function createEnemyManager(scene, matLib, itemMgr, trainSys, playerCtrl,
 
     scene.background.copy(skyColor);
     scene.fog.color.copy(skyColor);
-    scene.fog.density = 0.0042 + nightFactor * (state.isBloodMoon ? 0.0105 : 0.0088);
+    scene.fog.density = 0.0028 + nightFactor * (state.isBloodMoon ? 0.0075 : 0.0055);
 
     if (state.lights) {
-      state.lights.hemi.intensity = 1.05 - nightFactor * 0.68;
-      state.lights.moon.intensity = 1.3 - nightFactor * 0.72;
+      state.lights.hemi.intensity = 1.25 - nightFactor * 0.62;
+      state.lights.moon.intensity = 1.45 - nightFactor * 0.68;
       state.lights.moon.color.set(
-        state.isBloodMoon && nightFactor > 0.4 ? 0xe04238 : nightFactor > 0.5 ? 0x9bb4db : 0xf7e6c8
+        state.isBloodMoon && nightFactor > 0.4 ? 0xff7866 : nightFactor > 0.5 ? 0xd2e2fa : 0xfff5e4
       );
     }
 

@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import { ORE_NODE_DEFS, OUTPOST_INTERVAL, TRACK_LENGTH, toSceneZ } from './config.js';
-import { createSculptedBoulderGeo, createSmoothHillGeo } from './materials.js';
+import {
+  createRoundedBoxGeo,
+  createSculptedBoulderGeo,
+  createSmoothHillGeo,
+  createSmoothRockGeo,
+} from './materials.js';
 import { sound } from './audio.js';
 
 function mulberry32(seed) {
@@ -36,12 +41,12 @@ export function createWorldManager(scene, matLib, itemMgr) {
   const ballastGeo = new THREE.BoxGeometry(4.8, 0.2, CHUNK_LEN);
   const groundGeo = new THREE.PlaneGeometry(180, CHUNK_LEN);
   groundGeo.rotateX(-Math.PI / 2);
-  const tieGeo = new THREE.BoxGeometry(3.2, 0.12, 0.24);
-  const poleGeo = new THREE.CylinderGeometry(0.11, 0.14, 7.5, 10);
-  const crossArmGeo = new THREE.BoxGeometry(1.6, 0.12, 0.12);
+  const tieGeo = createRoundedBoxGeo(3.2, 0.12, 0.24, 0.025, 2);
+  const poleGeo = new THREE.CylinderGeometry(0.11, 0.14, 7.5, 14);
+  const crossArmGeo = createRoundedBoxGeo(1.6, 0.12, 0.12, 0.02, 2);
   const rockBaseGeo = createSculptedBoulderGeo();
   const smoothHillGeo = createSmoothHillGeo();
-  const oreShardGeo = new THREE.OctahedronGeometry(0.32, 0);
+  const oreShardGeo = createSmoothRockGeo(0.3, 2);
 
   function generateWorldPlan(seed) {
     runSeed = seed >>> 0;
@@ -216,20 +221,20 @@ export function createWorldManager(scene, matLib, itemMgr) {
     const doorW = 2.0;
 
     // Floor slab (thin plank layer flush with y=0 so dropped loot stays visible)
-    const floor = new THREE.Mesh(new THREE.BoxGeometry(w, 0.08, d), mats.timberCharred);
+    const floor = new THREE.Mesh(createRoundedBoxGeo(w, 0.08, d, 0.02, 2), mats.timberCharred);
     floor.position.set(cx, 0.04, lz);
     floor.receiveShadow = true;
     chunkGroup.add(floor);
 
     // Roof
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, 0.28, d + 0.4), roofMat);
+    const roof = new THREE.Mesh(createRoundedBoxGeo(w + 0.4, 0.28, d + 0.4, 0.06, 3), roofMat);
     roof.position.set(cx, h + 0.14, lz);
     roof.castShadow = true;
     chunkGroup.add(roof);
 
     // Helper to place wall & register collider in canonical (x, y, dist)
     const addWall = (wx, wy, wz, bw, bh, bd) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), styleMat);
+      const m = new THREE.Mesh(createRoundedBoxGeo(bw, bh, bd, 0.05, 2), styleMat);
       m.position.set(wx, wy, wz);
       m.castShadow = true;
       m.receiveShadow = true;
@@ -262,7 +267,7 @@ export function createWorldManager(scene, matLib, itemMgr) {
       addWall(trackFacingX, h * 0.5, lz + (doorW * 0.5 + segLen * 0.5), wallT, h, segLen);
     }
     // Door lintel
-    const lintel = new THREE.Mesh(new THREE.BoxGeometry(wallT, h - 2.6, doorW), styleMat);
+    const lintel = new THREE.Mesh(createRoundedBoxGeo(wallT, h - 2.6, doorW, 0.04, 2), styleMat);
     lintel.position.set(trackFacingX, 2.6 + (h - 2.6) * 0.5, lz);
     chunkGroup.add(lintel);
 
@@ -413,18 +418,18 @@ export function createWorldManager(scene, matLib, itemMgr) {
     // 1. TRADING POST & SMELTER CHUTE (Left platform, x = -4.8, dist = poi.dist - 6)
     const chuteDist = poi.dist - 6;
     const chuteZ = toSceneZ(chuteDist, state.originDist);
-    const chuteBase = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.35, 3.0), mats.ironRiveted);
+    const chuteBase = new THREE.Mesh(createRoundedBoxGeo(2.8, 1.35, 3.0, 0.08, 3), mats.ironRiveted);
     chuteBase.position.set(-4.8, 1.15, chuteZ);
     chunkGroup.add(chuteBase);
-    const furnaceMouth = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.25, 2.1), mats.emberCoal);
+    const furnaceMouth = new THREE.Mesh(createRoundedBoxGeo(1.9, 0.25, 2.1, 0.05, 2), mats.emberCoal);
     furnaceMouth.position.set(-4.8, 1.85, chuteZ);
     chunkGroup.add(furnaceMouth);
-    const chuteBack = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.5, 0.4), mats.brickVictorian);
+    const chuteBack = new THREE.Mesh(createRoundedBoxGeo(2.8, 2.5, 0.4, 0.06, 3), mats.brickVictorian);
     chuteBack.position.set(-6.1, 2.1, chuteZ);
     chuteBack.rotation.y = Math.PI / 2;
     chunkGroup.add(chuteBack);
 
-    const sellLever = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.2, 0.45), mats.brassBright);
+    const sellLever = new THREE.Mesh(createRoundedBoxGeo(0.45, 1.2, 0.45, 0.06, 3), mats.brassBright);
     sellLever.position.set(-3.4, 1.55, chuteZ + 1.1);
     chunkGroup.add(sellLever);
     sellLever.userData.interactable = {
@@ -443,10 +448,10 @@ export function createWorldManager(scene, matLib, itemMgr) {
     // 2. QUARTERMASTER & COAL DEPOT (Left platform, x = -8.6, dist = poi.dist + 8)
     const qmDist = poi.dist + 8;
     const qmZ = toSceneZ(qmDist, state.originDist);
-    const qmCounter = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.3, 4.2), mats.timberCharred);
+    const qmCounter = new THREE.Mesh(createRoundedBoxGeo(1.4, 1.3, 4.2, 0.07, 3), mats.timberCharred);
     qmCounter.position.set(-8.6, 1.6, qmZ);
     chunkGroup.add(qmCounter);
-    const qmCanopy = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.22, 4.8), mats.corrugatedRust);
+    const qmCanopy = new THREE.Mesh(createRoundedBoxGeo(3.2, 0.22, 4.8, 0.05, 2), mats.corrugatedRust);
     qmCanopy.position.set(-8.6, 3.6, qmZ);
     chunkGroup.add(qmCanopy);
     qmCounter.userData.interactable = {
@@ -465,10 +470,10 @@ export function createWorldManager(scene, matLib, itemMgr) {
     // 3. GUNSMITH & ARMORY (Right platform, x = +8.6, dist = poi.dist + 8)
     const gsDist = poi.dist + 8;
     const gsZ = toSceneZ(gsDist, state.originDist);
-    const gsCounter = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.3, 4.2), mats.ironRiveted);
+    const gsCounter = new THREE.Mesh(createRoundedBoxGeo(1.4, 1.3, 4.2, 0.07, 3), mats.ironRiveted);
     gsCounter.position.set(8.6, 1.6, gsZ);
     chunkGroup.add(gsCounter);
-    const gsCanopy = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.22, 4.8), mats.ironDark);
+    const gsCanopy = new THREE.Mesh(createRoundedBoxGeo(3.2, 0.22, 4.8, 0.05, 2), mats.ironDark);
     gsCanopy.position.set(8.6, 3.6, gsZ);
     chunkGroup.add(gsCanopy);
     gsCounter.userData.interactable = {
@@ -487,7 +492,7 @@ export function createWorldManager(scene, matLib, itemMgr) {
     // 4. MERCENARY BARRACKS (Right platform, x = +4.8, dist = poi.dist - 6)
     const mbDist = poi.dist - 6;
     const mbZ = toSceneZ(mbDist, state.originDist);
-    const mbDesk = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.3, 3.2), mats.brassTarnished);
+    const mbDesk = new THREE.Mesh(createRoundedBoxGeo(1.8, 1.3, 3.2, 0.07, 3), mats.brassTarnished);
     mbDesk.position.set(5.4, 1.6, mbZ);
     chunkGroup.add(mbDesk);
     const brazier = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.3, 0.85, 8), mats.emberCoal);
@@ -658,7 +663,7 @@ export function createWorldManager(scene, matLib, itemMgr) {
     chestGroup.rotation.y = rotY;
 
     const base = new THREE.Mesh(
-      new THREE.BoxGeometry(isStrongbox ? 1.15 : 0.95, 0.44, isStrongbox ? 0.72 : 0.58),
+      createRoundedBoxGeo(isStrongbox ? 1.15 : 0.95, 0.44, isStrongbox ? 0.72 : 0.58, 0.05, 3),
       isStrongbox ? mats.ironRiveted : mats.timberCharred
     );
     base.position.y = 0.22;
@@ -668,12 +673,12 @@ export function createWorldManager(scene, matLib, itemMgr) {
     const lidPivot = new THREE.Group();
     lidPivot.position.set(0, 0.44, -(isStrongbox ? 0.36 : 0.29));
     const lid = new THREE.Mesh(
-      new THREE.BoxGeometry(isStrongbox ? 1.18 : 0.98, 0.16, isStrongbox ? 0.74 : 0.6),
+      createRoundedBoxGeo(isStrongbox ? 1.18 : 0.98, 0.16, isStrongbox ? 0.74 : 0.6, 0.035, 3),
       isStrongbox ? mats.brassTarnished : mats.ironRiveted
     );
     lid.position.set(0, 0.08, isStrongbox ? 0.36 : 0.29);
     lidPivot.add(lid);
-    const lockPlate = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.06), mats.brassBright);
+    const lockPlate = new THREE.Mesh(createRoundedBoxGeo(0.18, 0.14, 0.06, 0.015, 2), mats.brassBright);
     lockPlate.position.set(0, 0.02, isStrongbox ? 0.74 : 0.6);
     lidPivot.add(lockPlate);
     if (isOpened) lidPivot.rotation.x = -1.9;
@@ -888,25 +893,24 @@ export function createWorldManager(scene, matLib, itemMgr) {
 
     buildEnterableBuilding(chunkGroup, colliders, hx, poi.dist, hw, hd, hh, doorSide, wallMat, roofMat, title, state);
 
-    // Pitched Gable Roof + Chimney
-    const gable = new THREE.Mesh(new THREE.ConeGeometry(4.6, 1.85, 4), roofMat);
+    // Smooth Conical Roof + Rounded Chimney
+    const gable = new THREE.Mesh(new THREE.ConeGeometry(4.6, 1.85, 20), roofMat);
     gable.position.set(hx, hh + 1.05, lz);
-    gable.rotation.y = Math.PI / 4;
     gable.scale.set(1.0, 1.0, hd / hw);
     chunkGroup.add(gable);
 
-    const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.65, 2.2, 0.65), mats.brickVictorian);
+    const chimney = new THREE.Mesh(createRoundedBoxGeo(0.65, 2.2, 0.65, 0.07, 3), mats.brickVictorian);
     chimney.position.set(hx + side * 1.6, hh + 1.1, lz - 1.5);
     chunkGroup.add(chimney);
 
     // Front Wooden Porch + Glowing Amber Porch Lantern
     const porchX = hx - side * (hw * 0.5 + 0.85);
-    const porch = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.08, hd + 0.3), mats.timberLight);
+    const porch = new THREE.Mesh(createRoundedBoxGeo(1.7, 0.08, hd + 0.3, 0.02, 2), mats.timberLight);
     porch.position.set(porchX, 0.04, lz);
     chunkGroup.add(porch);
 
     const lampX = porchX - side * 0.6;
-    const lampPost = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.8, 0.14), mats.timberCharred);
+    const lampPost = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 2.8, 12), mats.timberCharred);
     lampPost.position.set(lampX, 1.4, lz + 1.6);
     chunkGroup.add(lampPost);
     const lampGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.24, 8), mats.lanternGlass);
@@ -927,7 +931,7 @@ export function createWorldManager(scene, matLib, itemMgr) {
     chunkGroup.add(lampHalo);
 
     // Interior Table + Interactive Supply Footlocker
-    const table = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.72, 1.8), mats.timberLight);
+    const table = new THREE.Mesh(createRoundedBoxGeo(1.1, 0.72, 1.8, 0.05, 3), mats.timberLight);
     table.position.set(hx + side * 1.4, 0.45, lz - 1.4);
     chunkGroup.add(table);
 
@@ -1173,11 +1177,11 @@ export function createWorldManager(scene, matLib, itemMgr) {
     // Hinged Steam-Powered Drawbridge spanning 80,020m .. 80,048m
     const bridgePivot = new THREE.Group();
     bridgePivot.position.set(0, 0.3, lz - 20);
-    const bridgeDeck = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.55, 28), mats.ironRiveted);
+    const bridgeDeck = new THREE.Mesh(createRoundedBoxGeo(5.6, 0.55, 28, 0.08, 3), mats.ironRiveted);
     bridgeDeck.position.set(0, 0.25, -14);
     bridgePivot.add(bridgeDeck);
     for (const side of [-1, 1]) {
-      const truss = new THREE.Mesh(new THREE.BoxGeometry(0.35, 2.2, 28), mats.brassTarnished);
+      const truss = new THREE.Mesh(createRoundedBoxGeo(0.35, 2.2, 28, 0.06, 2), mats.brassTarnished);
       truss.position.set(side * 2.65, 1.3, -14);
       bridgePivot.add(truss);
     }
@@ -1187,7 +1191,7 @@ export function createWorldManager(scene, matLib, itemMgr) {
     // Steam Winch Control Gantry (x = -4.2, dist = 80,005m)
     const winchDist = poi.dist + 5;
     const winchZ = toSceneZ(winchDist, state.originDist);
-    const winchPedestal = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.6, 1.8), mats.ironRiveted);
+    const winchPedestal = new THREE.Mesh(createRoundedBoxGeo(1.8, 1.6, 1.8, 0.09, 3), mats.ironRiveted);
     winchPedestal.position.set(-4.0, 0.8, winchZ);
     chunkGroup.add(winchPedestal);
 

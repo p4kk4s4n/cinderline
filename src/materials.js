@@ -34,22 +34,22 @@ function createIronRivetedTextures() {
   const rand = makeSeededRand(101);
 
   const baseGrad = ctx.createLinearGradient(0, 0, size, size);
-  baseGrad.addColorStop(0, '#2a2c31');
-  baseGrad.addColorStop(0.5, '#222429');
-  baseGrad.addColorStop(1, '#282a2f');
+  baseGrad.addColorStop(0, '#626b75');
+  baseGrad.addColorStop(0.5, '#545c66');
+  baseGrad.addColorStop(1, '#68717c');
   ctx.fillStyle = baseGrad;
   ctx.fillRect(0, 0, size, size);
   bCtx.fillStyle = '#787878';
   bCtx.fillRect(0, 0, size, size);
 
-  // Soft radial soot & brushed steel patina
+  // Soft radial brushed pewter sheen
   for (let i = 0; i < 180; i++) {
     const x = rand() * size;
     const y = rand() * size;
     const r = 12 + rand() * 44;
-    const v = 32 + Math.floor(rand() * 24);
+    const v = 92 + Math.floor(rand() * 34);
     const g = ctx.createRadialGradient(x, y, 1, x, y, r);
-    g.addColorStop(0, `rgba(${v},${v + 2},${v + 5},0.22)`);
+    g.addColorStop(0, `rgba(${v},${v + 4},${v + 10},0.22)`);
     g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g;
     ctx.beginPath();
@@ -58,7 +58,7 @@ function createIronRivetedTextures() {
   }
 
   // Soft beveled panel seams
-  ctx.strokeStyle = 'rgba(16, 17, 20, 0.72)';
+  ctx.strokeStyle = 'rgba(42, 47, 54, 0.55)';
   ctx.lineWidth = 4;
   bCtx.strokeStyle = '#323232';
   bCtx.lineWidth = 5;
@@ -80,9 +80,9 @@ function createIronRivetedTextures() {
 
   const drawRivet = (rx, ry) => {
     const rg = ctx.createRadialGradient(rx - 2, ry - 2, 1, rx, ry, 7);
-    rg.addColorStop(0, '#787f8a');
-    rg.addColorStop(0.6, '#434850');
-    rg.addColorStop(1, '#141518');
+    rg.addColorStop(0, '#bcc5d1');
+    rg.addColorStop(0.6, '#7a838f');
+    rg.addColorStop(1, '#3b414a');
     ctx.fillStyle = rg;
     ctx.beginPath();
     ctx.arc(rx, ry, 7, 0, Math.PI * 2);
@@ -120,9 +120,9 @@ function createBrassTarnishedTextures() {
   const rand = makeSeededRand(202);
 
   const grad = ctx.createLinearGradient(0, 0, size, size);
-  grad.addColorStop(0, '#b88d3f');
-  grad.addColorStop(0.5, '#a47d34');
-  grad.addColorStop(1, '#c29747');
+  grad.addColorStop(0, '#e6b85c');
+  grad.addColorStop(0.5, '#d4a448');
+  grad.addColorStop(1, '#ecc26b');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
   bCtx.fillStyle = '#888888';
@@ -131,7 +131,7 @@ function createBrassTarnishedTextures() {
   for (let i = 0; i < 650; i++) {
     const y = rand() * size;
     const alpha = 0.05 + rand() * 0.1;
-    ctx.fillStyle = rand() > 0.4 ? `rgba(242,202,110,${alpha})` : `rgba(82,60,24,${alpha})`;
+    ctx.fillStyle = rand() > 0.35 ? `rgba(255,235,175,${alpha})` : `rgba(145,104,36,${alpha})`;
     ctx.fillRect(0, y, size, 1.5 + rand() * 2.5);
   }
 
@@ -140,7 +140,7 @@ function createBrassTarnishedTextures() {
     const y = rand() * size;
     const r = 12 + rand() * 34;
     const g = ctx.createRadialGradient(x, y, 2, x, y, r);
-    g.addColorStop(0, rand() > 0.78 ? 'rgba(64,98,80,0.22)' : 'rgba(72,50,20,0.24)');
+    g.addColorStop(0, rand() > 0.78 ? 'rgba(120,165,140,0.16)' : 'rgba(165,120,48,0.18)');
     g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g;
     ctx.beginPath();
@@ -159,26 +159,26 @@ function createTimberCharredTextures() {
   const { canvas: bumpC, ctx: bCtx } = makeCanvas(512);
   const rand = makeSeededRand(303);
 
-  ctx.fillStyle = '#4f3827';
+  ctx.fillStyle = '#b48452';
   ctx.fillRect(0, 0, size, size);
   bCtx.fillStyle = '#808080';
   bCtx.fillRect(0, 0, size, size);
 
   const plankW = 64;
   for (let px = 0; px < size; px += plankW) {
-    const tone = Math.floor(rand() * 16) - 8;
+    const tone = Math.floor(rand() * 18) - 9;
     const pg = ctx.createLinearGradient(px, 0, px + plankW, 0);
-    pg.addColorStop(0, `rgb(${70 + tone},${49 + tone},${34 + tone})`);
-    pg.addColorStop(0.5, `rgb(${84 + tone},${60 + tone},${42 + tone})`);
-    pg.addColorStop(1, `rgb(${68 + tone},${47 + tone},${33 + tone})`);
+    pg.addColorStop(0, `rgb(${176 + tone},${128 + tone},${78 + tone})`);
+    pg.addColorStop(0.5, `rgb(${194 + tone},${144 + tone},${92 + tone})`);
+    pg.addColorStop(1, `rgb(${172 + tone},${124 + tone},${76 + tone})`);
     ctx.fillStyle = pg;
     ctx.fillRect(px + 2, 0, plankW - 4, size);
 
-    // Smooth curved Bezier wood grain
+    // Smooth curved Bezier honey-oak wood grain
     for (let g = 0; g < 18; g++) {
       const gx = px + 6 + rand() * (plankW - 12);
       const ctrl = gx + (rand() - 0.5) * 14;
-      ctx.strokeStyle = rand() > 0.5 ? 'rgba(34,22,14,0.32)' : 'rgba(116,84,58,0.24)';
+      ctx.strokeStyle = rand() > 0.5 ? 'rgba(115,74,38,0.24)' : 'rgba(232,192,142,0.28)';
       ctx.lineWidth = 1.5 + rand() * 1.5;
       ctx.beginPath();
       ctx.moveTo(gx, 0);
@@ -186,13 +186,13 @@ function createTimberCharredTextures() {
       ctx.stroke();
     }
 
-    ctx.fillStyle = 'rgba(26, 17, 12, 0.72)';
+    ctx.fillStyle = 'rgba(98, 66, 38, 0.48)';
     ctx.fillRect(px, 0, 3, size);
     bCtx.fillStyle = '#383838';
     bCtx.fillRect(px, 0, 3, size);
 
     for (const ny of [44, 256, 468]) {
-      ctx.fillStyle = '#222327';
+      ctx.fillStyle = '#5c646e';
       ctx.beginPath();
       ctx.arc(px + plankW * 0.5, ny, 3.6, 0, Math.PI * 2);
       ctx.fill();
@@ -259,7 +259,7 @@ function createAshGroundTextures() {
   const { canvas: bumpC, ctx: bCtx } = makeCanvas(512);
   const rand = makeSeededRand(505);
 
-  ctx.fillStyle = '#403b37';
+  ctx.fillStyle = '#c9bca6';
   ctx.fillRect(0, 0, size, size);
   bCtx.fillStyle = '#7c7c7c';
   bCtx.fillRect(0, 0, size, size);
@@ -268,9 +268,9 @@ function createAshGroundTextures() {
     const x = rand() * size;
     const y = rand() * size;
     const r = 6 + rand() * 26;
-    const v = 46 + Math.floor(rand() * 34);
+    const v = 178 + Math.floor(rand() * 44);
     const g = ctx.createRadialGradient(x, y, 1, x, y, r);
-    g.addColorStop(0, `rgba(${v + 6},${v + 2},${v - 2},0.28)`);
+    g.addColorStop(0, `rgba(${v + 12},${v + 2},${v - 14},0.28)`);
     g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g;
     ctx.beginPath();
@@ -291,6 +291,53 @@ function createAshGroundTextures() {
     map: configureTex(canvas, 10, 10, true),
     bumpMap: configureTex(bumpC, 10, 10, false),
   };
+}
+
+export function createRoundedBoxGeo(w, h, d, radius = 0.05, segments = 3) {
+  const r = Math.max(0.002, Math.min(radius, Math.abs(w) * 0.22, Math.abs(h) * 0.22, Math.abs(d) * 0.22));
+  const iw = Math.max(0.002, w - 2 * r);
+  const ih = Math.max(0.002, h - 2 * r);
+  const id = Math.max(0.002, d - 2 * r);
+  const cr = Math.min(r * 0.6, iw * 0.25, ih * 0.25);
+
+  const shape = new THREE.Shape();
+  const hw = iw * 0.5;
+  const hh = ih * 0.5;
+  shape.moveTo(-hw + cr, -hh);
+  shape.lineTo(hw - cr, -hh);
+  shape.quadraticCurveTo(hw, -hh, hw, -hh + cr);
+  shape.lineTo(hw, hh - cr);
+  shape.quadraticCurveTo(hw, hh, hw - cr, hh);
+  shape.lineTo(-hw + cr, hh);
+  shape.quadraticCurveTo(-hw, hh, -hw, hh - cr);
+  shape.lineTo(-hw, -hh + cr);
+  shape.quadraticCurveTo(-hw, -hh, -hw + cr, -hh);
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: id,
+    bevelEnabled: true,
+    bevelThickness: r,
+    bevelSize: r,
+    bevelSegments: segments,
+    curveSegments: segments,
+  });
+  geo.center();
+  geo.computeVertexNormals();
+  return geo;
+}
+
+export function createSmoothRockGeo(radius = 0.24, detail = 2) {
+  const geo = new THREE.IcosahedronGeometry(radius, detail);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const vx = pos.getX(i);
+    const vy = pos.getY(i);
+    const vz = pos.getZ(i);
+    const s = 1 + 0.1 * Math.sin(vx * 9.3 + vy * 7.1) * Math.cos(vz * 8.7);
+    pos.setXYZ(i, vx * s, vy * s * 0.85, vz * s);
+  }
+  geo.computeVertexNormals();
+  return geo;
 }
 
 export function createSculptedBoulderGeo() {
@@ -317,15 +364,15 @@ function createBallastTextures() {
   const { canvas, ctx, size } = makeCanvas(256);
   const rand = makeSeededRand(606);
 
-  ctx.fillStyle = '#2d2a28';
+  ctx.fillStyle = '#999084';
   ctx.fillRect(0, 0, size, size);
 
   for (let i = 0; i < 1600; i++) {
     const x = rand() * size;
     const y = rand() * size;
     const w = 2 + rand() * 4;
-    const v = 28 + Math.floor(rand() * 48);
-    ctx.fillStyle = `rgb(${v + 4},${v},${v - 2})`;
+    const v = 132 + Math.floor(rand() * 58);
+    ctx.fillStyle = `rgb(${v + 6},${v},${v - 6})`;
     ctx.fillRect(x, y, w, w);
   }
 
@@ -339,7 +386,7 @@ function createBrickVictorianTextures() {
   const { canvas: bumpC, ctx: bCtx } = makeCanvas(256);
   const rand = makeSeededRand(707);
 
-  ctx.fillStyle = '#2a2220';
+  ctx.fillStyle = '#dfd5c5';
   ctx.fillRect(0, 0, size, size);
   bCtx.fillStyle = '#383838';
   bCtx.fillRect(0, 0, size, size);
@@ -353,17 +400,16 @@ function createBrickVictorianTextures() {
     for (let c = -1; c <= cols; c++) {
       const bx = c * cw + offset;
       const by = r * rh;
-      const shade = Math.floor(rand() * 22);
-      ctx.fillStyle = `rgb(${78 + shade},${45 + Math.floor(shade * 0.6)},${38 + Math.floor(shade * 0.5)})`;
+      const shade = Math.floor(rand() * 24);
+      ctx.fillStyle = `rgb(${186 + shade},${98 + Math.floor(shade * 0.65)},${68 + Math.floor(shade * 0.5)})`;
       ctx.fillRect(bx + 2, by + 2, cw - 4, rh - 4);
       bCtx.fillStyle = '#b4b4b4';
       bCtx.fillRect(bx + 2, by + 2, cw - 4, rh - 4);
     }
   }
 
-  // Soot grime streaks
-  for (let i = 0; i < 35; i++) {
-    ctx.fillStyle = 'rgba(14,13,13,0.3)';
+  for (let i = 0; i < 24; i++) {
+    ctx.fillStyle = 'rgba(248,238,220,0.16)';
     ctx.fillRect(rand() * size, rand() * size, 8 + rand() * 18, 20 + rand() * 50);
   }
 
@@ -378,7 +424,7 @@ function createStoneBastionTextures() {
   const { canvas: bumpC, ctx: bCtx } = makeCanvas(256);
   const rand = makeSeededRand(808);
 
-  ctx.fillStyle = '#242629';
+  ctx.fillStyle = '#a89f92';
   ctx.fillRect(0, 0, size, size);
   bCtx.fillStyle = '#303030';
   bCtx.fillRect(0, 0, size, size);
@@ -390,8 +436,8 @@ function createStoneBastionTextures() {
   for (let r = 0; r < rows; r++) {
     const offset = (r % 2) * (cw * 0.5);
     for (let c = -1; c <= cols; c++) {
-      const v = 58 + Math.floor(rand() * 24);
-      ctx.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
+      const v = 186 + Math.floor(rand() * 28);
+      ctx.fillStyle = `rgb(${v + 6},${v + 2},${v - 8})`;
       ctx.fillRect(c * cw + offset + 3, r * rh + 3, cw - 6, rh - 6);
       bCtx.fillStyle = '#c4c4c4';
       bCtx.fillRect(c * cw + offset + 3, r * rh + 3, cw - 6, rh - 6);
@@ -411,9 +457,9 @@ function createCorrugatedRustTextures() {
 
   for (let x = 0; x < size; x += 16) {
     const grad = ctx.createLinearGradient(x, 0, x + 16, 0);
-    grad.addColorStop(0, '#302925');
-    grad.addColorStop(0.5, '#584436');
-    grad.addColorStop(1, '#2a2422');
+    grad.addColorStop(0, '#9c5c3a');
+    grad.addColorStop(0.5, '#c97e54');
+    grad.addColorStop(1, '#8e5132');
     ctx.fillStyle = grad;
     ctx.fillRect(x, 0, 16, size);
 
@@ -426,7 +472,7 @@ function createCorrugatedRustTextures() {
   }
 
   for (let i = 0; i < 65; i++) {
-    ctx.fillStyle = 'rgba(116,52,22,0.28)';
+    ctx.fillStyle = 'rgba(218,142,88,0.22)';
     ctx.fillRect(rand() * size, rand() * size, 8 + rand() * 26, 6 + rand() * 26);
   }
 
@@ -456,15 +502,15 @@ export function createSignTexture(title, subtitle = '', accentColor = '#d49a3a')
   canvas.height = 192;
   const ctx = canvas.getContext('2d');
 
-  // Aged dark iron plate + parchment inset
-  ctx.fillStyle = '#1b1815';
+  // Light Ivory Parchment plaque + deep espresso text
+  ctx.fillStyle = '#f8eed8';
   ctx.fillRect(0, 0, 512, 192);
 
   ctx.strokeStyle = accentColor;
   ctx.lineWidth = 8;
   ctx.strokeRect(10, 10, 492, 172);
 
-  ctx.strokeStyle = '#4e3b20';
+  ctx.strokeStyle = '#c5ae86';
   ctx.lineWidth = 2;
   ctx.strokeRect(20, 20, 472, 152);
 
@@ -476,14 +522,14 @@ export function createSignTexture(title, subtitle = '', accentColor = '#d49a3a')
     ctx.fill();
   }
 
-  ctx.fillStyle = '#f2dec0';
+  ctx.fillStyle = '#2d2219';
   ctx.font = 'bold 34px Georgia, serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(title, 256, subtitle ? 76 : 96, 446);
 
   if (subtitle) {
-    ctx.fillStyle = accentColor;
+    ctx.fillStyle = '#8b5a14';
     ctx.font = 'bold 21px "Courier New", monospace';
     ctx.fillText(subtitle, 256, 130, 446);
   }
@@ -514,40 +560,40 @@ export function createMaterialLibrary() {
       roughness: 0.48,
     }),
     ironDark: new THREE.MeshStandardMaterial({
-      color: 0x202226,
+      color: 0x454d56,
       bumpMap: ironTex.bumpMap,
       bumpScale: 0.02,
-      metalness: 0.75,
-      roughness: 0.52,
+      metalness: 0.68,
+      roughness: 0.44,
     }),
     ironRail: new THREE.MeshStandardMaterial({
-      color: 0x62676f,
-      metalness: 0.85,
-      roughness: 0.32,
+      color: 0x9aa4ae,
+      metalness: 0.82,
+      roughness: 0.28,
     }),
     brassTarnished: new THREE.MeshStandardMaterial({
       map: brassTex.map,
       bumpMap: brassTex.bumpMap,
       bumpScale: 0.02,
-      metalness: 0.82,
-      roughness: 0.34,
+      metalness: 0.78,
+      roughness: 0.3,
     }),
     brassBright: new THREE.MeshStandardMaterial({
-      color: 0xd8a648,
-      metalness: 0.88,
-      roughness: 0.25,
+      color: 0xf0c975,
+      metalness: 0.84,
+      roughness: 0.22,
     }),
     timberCharred: new THREE.MeshStandardMaterial({
       map: timberTex.map,
       bumpMap: timberTex.bumpMap,
-      bumpScale: 0.025,
-      metalness: 0.08,
-      roughness: 0.85,
+      bumpScale: 0.02,
+      metalness: 0.04,
+      roughness: 0.76,
     }),
     timberLight: new THREE.MeshStandardMaterial({
-      color: 0x765136,
+      color: 0xd8b182,
       map: timberTex.map,
-      roughness: 0.82,
+      roughness: 0.74,
     }),
     emberCoal: new THREE.MeshStandardMaterial({
       map: emberTex.map,
@@ -601,17 +647,17 @@ export function createMaterialLibrary() {
       roughness: 0.24,
     }),
     rockBasalt: new THREE.MeshStandardMaterial({
-      color: 0x434140,
+      color: 0xb0a79a,
       map: stoneTex.map,
       bumpMap: stoneTex.bumpMap,
-      bumpScale: 0.06,
-      roughness: 0.94,
-      metalness: 0.08,
+      bumpScale: 0.04,
+      roughness: 0.88,
+      metalness: 0.05,
     }),
     ironVein: new THREE.MeshStandardMaterial({
-      color: 0x7d5840,
-      metalness: 0.72,
-      roughness: 0.44,
+      color: 0xa67858,
+      metalness: 0.65,
+      roughness: 0.4,
     }),
     rubyGem: new THREE.MeshStandardMaterial({
       color: 0xde2334,
@@ -639,9 +685,9 @@ export function createMaterialLibrary() {
       roughness: 0.35,
     }),
     smokePuff: new THREE.MeshBasicMaterial({
-      color: 0x2c2b2d,
+      color: 0xeae5dc,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.44,
       depthWrite: false,
     }),
     weldGhostValid: new THREE.MeshBasicMaterial({

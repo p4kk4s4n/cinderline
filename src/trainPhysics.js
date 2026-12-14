@@ -9,6 +9,7 @@ import {
   toSceneZ,
 } from './config.js';
 import { sound } from './audio.js';
+import { createRoundedBoxGeo } from './materials.js';
 
 function createDialTexture(bg = '#1b1612') {
   const canvas = document.createElement('canvas');
@@ -139,7 +140,7 @@ export function createTrainSystem(scene, matLib) {
   };
 
   // --- UNDERFRAME CHASSIS (Locomotive) ---
-  const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.45, 11.4), mats.ironDark);
+  const chassis = new THREE.Mesh(createRoundedBoxGeo(2.7, 0.45, 11.4, 0.06, 3), mats.ironDark);
   chassis.position.set(0, 0.92, -3.5);
   chassis.castShadow = true;
   chassis.receiveShadow = true;
@@ -155,7 +156,7 @@ export function createTrainSystem(scene, matLib) {
   plowGroup.add(plowBase);
 
   for (let i = -3; i <= 3; i++) {
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.95, 0.12), mats.brassTarnished);
+    const bar = new THREE.Mesh(createRoundedBoxGeo(0.08, 0.95, 0.12, 0.02, 2), mats.brassTarnished);
     bar.position.set(i * 0.28, 0.08, -0.25 + Math.abs(i) * 0.16);
     bar.rotation.x = 0.52;
     plowGroup.add(bar);
@@ -266,7 +267,7 @@ export function createTrainSystem(scene, matLib) {
       wheelGroup.add(rim);
 
       for (let sp = 0; sp < 4; sp++) {
-        const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.2, 0.09), mats.ironRiveted);
+        const spoke = new THREE.Mesh(createRoundedBoxGeo(0.1, 1.2, 0.09, 0.02, 2), mats.ironRiveted);
         spoke.rotation.x = (sp * Math.PI) / 4;
         wheelGroup.add(spoke);
       }
@@ -275,57 +276,57 @@ export function createTrainSystem(scene, matLib) {
       drivingWheels.push(wheelGroup);
     }
 
-    const rod = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 3.85), mats.brassBright);
+    const rod = new THREE.Mesh(createRoundedBoxGeo(0.08, 0.14, 3.85, 0.02, 2), mats.brassBright);
     rod.position.set(side * 1.52, 0.55, -4.3);
     group.add(rod);
     connectingRods.push({ mesh: rod, side, baseY: 0.72, baseZ: -4.3 });
   }
 
   // --- LOCOMOTIVE CAB (localZ -2.0 .. +2.2, floor y=1.25, roof y=3.7) ---
-  const cabFloor = registerWeldSurface(new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.25, 4.3), mats.timberCharred));
+  const cabFloor = registerWeldSurface(new THREE.Mesh(createRoundedBoxGeo(3.3, 0.25, 4.3, 0.05, 3), mats.timberCharred));
   cabFloor.position.set(0, 1.125, 0.1);
   cabFloor.receiveShadow = true;
   group.add(cabFloor);
 
   // Side cab entry steps
   for (const side of [-1, 1]) {
-    const step = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.12, 1.65), mats.ironRiveted);
+    const step = new THREE.Mesh(createRoundedBoxGeo(0.45, 0.12, 1.65, 0.025, 2), mats.ironRiveted);
     step.position.set(side * 1.85, 0.6, 0.25);
     group.add(step);
   }
 
   // Cab front bulkhead (with twin armored glass lookout slits)
-  const frontWallBottom = registerWeldSurface(new THREE.Mesh(new THREE.BoxGeometry(3.3, 1.35, 0.22), mats.ironRiveted));
+  const frontWallBottom = registerWeldSurface(new THREE.Mesh(createRoundedBoxGeo(3.3, 1.35, 0.22, 0.04, 3), mats.ironRiveted));
   frontWallBottom.position.set(0, 1.92, -1.98);
   group.add(frontWallBottom);
 
-  const frontWallTop = registerWeldSurface(new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.75, 0.22), mats.ironRiveted));
+  const frontWallTop = registerWeldSurface(new THREE.Mesh(createRoundedBoxGeo(3.3, 0.75, 0.22, 0.04, 3), mats.ironRiveted));
   frontWallTop.position.set(0, 3.32, -1.98);
   group.add(frontWallTop);
 
   for (const px of [-1.54, 0, 1.54]) {
-    const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.75, 0.24), mats.ironRiveted);
+    const pillar = new THREE.Mesh(createRoundedBoxGeo(0.24, 0.75, 0.24, 0.035, 2), mats.ironRiveted);
     pillar.position.set(px, 2.75, -1.98);
     group.add(pillar);
   }
 
   // Cab side walls (leave doorway opening at localZ -0.55 .. +1.05)
   for (const side of [-1, 1]) {
-    const frontSide = registerWeldSurface(new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.45, 1.45), mats.ironRiveted));
+    const frontSide = registerWeldSurface(new THREE.Mesh(createRoundedBoxGeo(0.2, 2.45, 1.45, 0.04, 3), mats.ironRiveted));
     frontSide.position.set(side * 1.56, 2.47, -1.28);
     group.add(frontSide);
 
-    const rearSide = registerWeldSurface(new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.45, 1.15), mats.ironRiveted));
+    const rearSide = registerWeldSurface(new THREE.Mesh(createRoundedBoxGeo(0.2, 2.45, 1.15, 0.04, 3), mats.ironRiveted));
     rearSide.position.set(side * 1.56, 2.47, 1.62);
     group.add(rearSide);
 
-    const doorHeader = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.52, 1.65), mats.ironRiveted);
+    const doorHeader = new THREE.Mesh(createRoundedBoxGeo(0.2, 0.52, 1.65, 0.035, 2), mats.ironRiveted);
     doorHeader.position.set(side * 1.56, 3.44, 0.25);
     group.add(doorHeader);
   }
 
   // Cab roof (extended overhang)
-  const cabRoof = registerWeldSurface(new THREE.Mesh(new THREE.BoxGeometry(3.55, 0.2, 4.7), mats.ironRiveted));
+  const cabRoof = registerWeldSurface(new THREE.Mesh(createRoundedBoxGeo(3.55, 0.2, 4.7, 0.05, 3), mats.ironRiveted));
   cabRoof.position.set(0, 3.75, 0.15);
   cabRoof.castShadow = true;
   group.add(cabRoof);
@@ -337,11 +338,11 @@ export function createTrainSystem(scene, matLib) {
 
   // --- INTERACTIVE CAB CONTROLS ---
   // 1. Open Firebox
-  const fireboxFrame = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.95, 0.42), mats.ironDark);
+  const fireboxFrame = new THREE.Mesh(createRoundedBoxGeo(1.1, 0.95, 0.42, 0.05, 3), mats.ironDark);
   fireboxFrame.position.set(0, 1.72, -1.82);
   group.add(fireboxFrame);
 
-  const emberBed = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.56, 0.28), mats.emberCoal);
+  const emberBed = new THREE.Mesh(createRoundedBoxGeo(0.76, 0.56, 0.28, 0.04, 3), mats.emberCoal);
   emberBed.position.set(0, 1.7, -1.73);
   group.add(emberBed);
 
@@ -358,7 +359,7 @@ export function createTrainSystem(scene, matLib) {
   group.add(fireboxLight);
 
   // 2. Brass Throttle Lever (ergonomic waist-to-chest height for standing cab view)
-  const throttleBase = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.56, 0.34), mats.ironRiveted);
+  const throttleBase = new THREE.Mesh(createRoundedBoxGeo(0.34, 0.56, 0.34, 0.045, 3), mats.ironRiveted);
   throttleBase.position.set(0.78, 2.08, -1.78);
   group.add(throttleBase);
 
@@ -471,36 +472,36 @@ export function createTrainSystem(scene, matLib) {
     const length = zEnd - zStart;
     const zCenter = (zStart + zEnd) * 0.5;
 
-    const deck = registerWeldSurface(new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.24, length), mats.timberCharred));
+    const deck = registerWeldSurface(new THREE.Mesh(createRoundedBoxGeo(3.4, 0.24, length, 0.045, 3), mats.timberCharred));
     deck.position.set(0, 1.13, zCenter);
     deck.receiveShadow = true;
     deck.castShadow = true;
     group.add(deck);
 
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(3.52, 0.28, length + 0.1), mats.ironDark);
+    const frame = new THREE.Mesh(createRoundedBoxGeo(3.52, 0.28, length + 0.1, 0.05, 3), mats.ironDark);
     frame.position.set(0, 0.88, zCenter);
     group.add(frame);
 
     // Corner iron stanchions + low side curb rails (still easy to walk/shoot over)
     for (const side of [-1, 1]) {
-      const curb = registerWeldSurface(new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, length), mats.ironRiveted));
+      const curb = registerWeldSurface(new THREE.Mesh(createRoundedBoxGeo(0.14, 0.22, length, 0.03, 2), mats.ironRiveted));
       curb.position.set(side * 1.65, 1.34, zCenter);
       group.add(curb);
 
       for (let pz = zStart + 0.45; pz <= zEnd - 0.35; pz += 2.3) {
-        const post = registerWeldSurface(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.85, 0.12), mats.ironRiveted));
+        const post = registerWeldSurface(new THREE.Mesh(createRoundedBoxGeo(0.12, 0.85, 0.12, 0.025, 2), mats.ironRiveted));
         post.position.set(side * 1.65, 1.65, pz);
         group.add(post);
       }
 
-      const topRail = registerWeldSurface(new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, length - 0.5), mats.brassTarnished));
+      const topRail = registerWeldSurface(new THREE.Mesh(createRoundedBoxGeo(0.09, 0.09, length - 0.5, 0.02, 2), mats.brassTarnished));
       topRail.position.set(side * 1.65, 2.02, zCenter);
       group.add(topRail);
     }
 
     // Bogies & wheels under flatbed
     for (const bz of [zStart + 1.4, zEnd - 1.4]) {
-      const bolster = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.26, 1.2), mats.ironDark);
+      const bolster = new THREE.Mesh(createRoundedBoxGeo(2.5, 0.26, 1.2, 0.045, 2), mats.ironDark);
       bolster.position.set(0, 0.62, bz);
       group.add(bolster);
       for (const side of [-1, 1]) {
@@ -517,14 +518,14 @@ export function createTrainSystem(scene, matLib) {
   buildFlatbed(TRAIN_BOUNDS.flatbed2.minZ, TRAIN_BOUNDS.flatbed2.maxZ);
 
   // Coupler Gangplank (localZ +10.2 .. +10.8)
-  const gangplank = registerWeldSurface(new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.18, 0.72), mats.ironRiveted));
+  const gangplank = registerWeldSurface(new THREE.Mesh(createRoundedBoxGeo(1.9, 0.18, 0.72, 0.035, 2), mats.ironRiveted));
   gangplank.position.set(0, 1.16, 10.5);
   group.add(gangplank);
 
   // Rear Boarding Ramp (localZ +18.4 .. +20.2, y=1.25 down to 0.15)
   const rampLen = Math.hypot(1.8, 1.1);
   const rampAngle = Math.atan2(1.1, 1.8);
-  const ramp = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.16, rampLen), mats.ironRiveted);
+  const ramp = new THREE.Mesh(createRoundedBoxGeo(2.9, 0.16, rampLen, 0.035, 2), mats.ironRiveted);
   ramp.position.set(0, 0.64, 19.3);
   ramp.rotation.x = -rampAngle;
   group.add(ramp);

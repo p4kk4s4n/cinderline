@@ -7,6 +7,7 @@ import {
   toWorldDist,
 } from './config.js';
 import { sound } from './audio.js';
+import { createRoundedBoxGeo, createSmoothRockGeo } from './materials.js';
 
 export function createItemMesh(defId, matLib) {
   const { mats, glowTexture } = matLib;
@@ -15,81 +16,81 @@ export function createItemMesh(defId, matLib) {
 
   switch (def.meshType) {
     case 'coal': {
-      const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), mats.ironDark);
+      const m = new THREE.Mesh(createSmoothRockGeo(0.24, 2), mats.ironDark);
       m.scale.set(1.2, 0.85, 1.0);
       m.position.y = 0.18;
       g.add(m);
       break;
     }
     case 'briquette': {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.18, 0.24), mats.ironDark);
+      const m = new THREE.Mesh(createRoundedBoxGeo(0.34, 0.18, 0.24, 0.04, 3), mats.ironDark);
       m.position.y = 0.1;
       g.add(m);
-      const band = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.04, 0.26), mats.brassTarnished);
+      const band = new THREE.Mesh(createRoundedBoxGeo(0.36, 0.045, 0.26, 0.015, 2), mats.brassTarnished);
       band.position.y = 0.1;
       g.add(band);
       break;
     }
     case 'coal_crate': {
-      const box = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.65, 0.78), mats.timberCharred);
+      const box = new THREE.Mesh(createRoundedBoxGeo(0.95, 0.65, 0.78, 0.06, 3), mats.timberCharred);
       box.position.y = 0.33;
       g.add(box);
       for (let i = -1; i <= 1; i++) {
-        const lump = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22, 0), mats.ironDark);
+        const lump = new THREE.Mesh(createSmoothRockGeo(0.22, 2), mats.ironDark);
         lump.position.set(i * 0.24, 0.68, (i % 2) * 0.1);
         g.add(lump);
       }
       break;
     }
     case 'plank': {
-      const p = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.1, 0.34), mats.timberLight);
+      const p = new THREE.Mesh(createRoundedBoxGeo(1.15, 0.1, 0.34, 0.025, 3), mats.timberLight);
       p.position.y = 0.06;
       g.add(p);
       break;
     }
     case 'scrap': {
-      const gear = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.06, 6, 10), mats.corrugatedRust);
+      const gear = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.06, 10, 18), mats.corrugatedRust);
       gear.rotation.x = Math.PI / 2;
       gear.position.y = 0.08;
       g.add(gear);
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.08, 0.12), mats.ironRiveted);
+      const bar = new THREE.Mesh(createRoundedBoxGeo(0.45, 0.08, 0.12, 0.02, 2), mats.ironRiveted);
       bar.rotation.y = 0.6;
       bar.position.y = 0.1;
       g.add(bar);
       break;
     }
     case 'ash_fuel': {
-      const c = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), mats.emberCoal);
+      const c = new THREE.Mesh(createSmoothRockGeo(0.22, 2), mats.emberCoal);
       c.position.y = 0.2;
       g.add(c);
       break;
     }
     case 'gold_nugget': {
-      const n = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), mats.goldMetal);
+      const n = new THREE.Mesh(createSmoothRockGeo(0.24, 2), mats.goldMetal);
       n.scale.set(1.25, 0.9, 1.05);
       n.position.y = 0.2;
       g.add(n);
       break;
     }
     case 'gold_bullion': {
-      const b = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.2), mats.goldMetal);
+      const b = new THREE.Mesh(createRoundedBoxGeo(0.42, 0.16, 0.2, 0.035, 3), mats.goldMetal);
       b.position.y = 0.09;
       g.add(b);
-      const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.14, 0.18), mats.goldMetal);
+      const b2 = new THREE.Mesh(createRoundedBoxGeo(0.4, 0.14, 0.18, 0.03, 3), mats.goldMetal);
       b2.position.set(0.03, 0.24, 0);
       b2.rotation.y = 0.15;
       g.add(b2);
       break;
     }
     case 'relic': {
-      const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.035, 8, 18), mats.brassBright);
+      const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.035, 12, 22), mats.brassBright);
       ring1.position.y = 0.26;
       g.add(ring1);
-      const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.03, 8, 16), mats.goldMetal);
+      const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.03, 12, 20), mats.goldMetal);
       ring2.rotation.y = Math.PI / 2;
       ring2.position.y = 0.26;
       g.add(ring2);
-      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.08, 0), mats.aetherGlow);
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 12), mats.aetherGlow);
       core.position.y = 0.26;
       g.add(core);
       break;
@@ -101,38 +102,36 @@ export function createItemMesh(defId, matLib) {
       break;
     }
     case 'aether_core': {
-      const cage = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.56, 8, 1, true), mats.brassTarnished);
+      const cage = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.56, 16, 1, true), mats.brassTarnished);
       cage.position.y = 0.3;
       g.add(cage);
-      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.2, 1), mats.aetherGlow);
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 14), mats.aetherGlow);
       orb.position.y = 0.3;
       g.add(orb);
       break;
     }
     case 'silver_ore': {
-      const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), mats.silverMetal);
+      const m = new THREE.Mesh(createSmoothRockGeo(0.24, 2), mats.silverMetal);
       m.scale.set(1.25, 0.9, 1.05);
       m.position.y = 0.2;
       g.add(m);
       break;
     }
     case 'iron_ingot': {
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.2, 0.24), mats.ironVein);
+      const bar = new THREE.Mesh(createRoundedBoxGeo(0.42, 0.2, 0.24, 0.04, 3), mats.ironVein);
       bar.position.y = 0.11;
       g.add(bar);
-      const band = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, 0.26), mats.ironDark);
+      const band = new THREE.Mesh(createRoundedBoxGeo(0.14, 0.22, 0.26, 0.03, 2), mats.ironDark);
       band.position.y = 0.11;
       g.add(band);
       break;
     }
     case 'aether_crystal': {
-      const c1 = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), mats.aetherGlow);
-      c1.scale.set(0.8, 1.45, 0.8);
+      const c1 = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.26, 6, 12), mats.aetherGlow);
       c1.position.y = 0.24;
       c1.rotation.z = 0.22;
       g.add(c1);
-      const c2 = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), mats.aetherGlow);
-      c2.scale.set(0.8, 1.2, 0.8);
+      const c2 = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.18, 6, 10), mats.aetherGlow);
       c2.position.set(0.11, 0.16, 0.05);
       c2.rotation.z = -0.35;
       g.add(c2);
@@ -152,8 +151,8 @@ export function createItemMesh(defId, matLib) {
       break;
     }
     case 'blood_ruby': {
-      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.19, 0), mats.rubyGem);
-      gem.scale.set(1.0, 1.25, 0.9);
+      const gem = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 14), mats.rubyGem);
+      gem.scale.set(1.0, 1.22, 0.9);
       gem.position.y = 0.22;
       g.add(gem);
       const halo = new THREE.Sprite(
@@ -199,7 +198,7 @@ export function createItemMesh(defId, matLib) {
       break;
     }
     case 'repair_kit': {
-      const box = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.24, 0.3), mats.brassTarnished);
+      const box = new THREE.Mesh(createRoundedBoxGeo(0.45, 0.24, 0.3, 0.04, 3), mats.brassTarnished);
       box.position.y = 0.13;
       g.add(box);
       break;
@@ -235,10 +234,10 @@ export function createItemMesh(defId, matLib) {
       break;
     }
     case 'iron_plate': {
-      const plate = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.25, 0.14), mats.ironRiveted);
+      const plate = new THREE.Mesh(createRoundedBoxGeo(1.75, 1.25, 0.14, 0.035, 3), mats.ironRiveted);
       plate.position.y = 0.64;
       g.add(plate);
-      const trim = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.1, 0.16), mats.brassTarnished);
+      const trim = new THREE.Mesh(createRoundedBoxGeo(1.78, 0.1, 0.16, 0.025, 2), mats.brassTarnished);
       trim.position.y = 1.22;
       g.add(trim);
       break;
@@ -266,19 +265,19 @@ export function createItemMesh(defId, matLib) {
       const swivel = new THREE.Group();
       swivel.name = 'turretSwivel';
       swivel.position.set(0, 0.92, 0);
-      const shield = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.42, 0.08), mats.ironRiveted);
+      const shield = new THREE.Mesh(createRoundedBoxGeo(0.62, 0.42, 0.08, 0.02, 2), mats.ironRiveted);
       shield.position.set(0, 0.12, -0.18);
       swivel.add(shield);
 
-      const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.26, 0.56), mats.brassTarnished);
+      const receiver = new THREE.Mesh(createRoundedBoxGeo(0.28, 0.26, 0.56, 0.04, 3), mats.brassTarnished);
       swivel.add(receiver);
 
-      const barrels = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.9, 10), mats.brassBright);
+      const barrels = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.9, 16), mats.brassBright);
       barrels.rotation.x = Math.PI / 2;
       barrels.position.set(0, 0.03, -0.62);
       swivel.add(barrels);
 
-      const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.22, 12), mats.ironRiveted);
+      const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.22, 18), mats.ironRiveted);
       drum.rotation.z = Math.PI / 2;
       drum.position.set(0.2, 0.05, 0);
       swivel.add(drum);
@@ -287,19 +286,19 @@ export function createItemMesh(defId, matLib) {
       break;
     }
     case 'crate': {
-      const box = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.85, 0.92), mats.timberCharred);
+      const box = new THREE.Mesh(createRoundedBoxGeo(0.92, 0.85, 0.92, 0.06, 3), mats.timberCharred);
       box.position.y = 0.43;
       g.add(box);
-      const brace = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.12, 0.95), mats.ironDark);
+      const brace = new THREE.Mesh(createRoundedBoxGeo(0.95, 0.12, 0.95, 0.025, 2), mats.ironDark);
       brace.position.y = 0.43;
       g.add(brace);
       break;
     }
     case 'ammo_box': {
-      const box = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.24, 0.24), mats.brassTarnished);
+      const box = new THREE.Mesh(createRoundedBoxGeo(0.38, 0.24, 0.24, 0.035, 3), mats.brassTarnished);
       box.position.y = 0.12;
       g.add(box);
-      const lid = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.05, 0.26), mats.ironDark);
+      const lid = new THREE.Mesh(createRoundedBoxGeo(0.4, 0.055, 0.26, 0.015, 2), mats.ironDark);
       lid.position.y = 0.25;
       g.add(lid);
       break;
@@ -312,17 +311,18 @@ export function createItemMesh(defId, matLib) {
       const isStalker = def.meshType === 'corpse_stalker';
       const s = isJug ? 1.5 : isStalker ? 0.88 : 1.0;
       const bodyMat = isStalker ? mats.ironDark : isJug ? mats.ironRiveted : mats.corrugatedRust;
-      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.54 * s, 0.28 * s, 0.95 * s), bodyMat);
-      torso.position.y = 0.16 * s;
+      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.22 * s, 0.62 * s, 6, 12), bodyMat);
+      torso.rotation.x = Math.PI / 2;
+      torso.position.y = 0.2 * s;
       g.add(torso);
       const head = new THREE.Mesh(
-        new THREE.BoxGeometry(0.28 * s, 0.25 * s, 0.28 * s),
+        new THREE.SphereGeometry(0.18 * s, 14, 12),
         def.meshType === 'corpse_marauder' ? mats.brassTarnished : mats.timberCharred
       );
       head.position.set(0, 0.22 * s, -0.58 * s);
       g.add(head);
       if (isJug) {
-        const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.72, 10), mats.emberCoal);
+        const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.72, 16), mats.emberCoal);
         tank.rotation.x = Math.PI / 2;
         tank.position.set(0, 0.45, 0.1);
         g.add(tank);
@@ -333,19 +333,19 @@ export function createItemMesh(defId, matLib) {
       // Weapon pickups & generic gear
       const isGun = def.category === 'weapon' && !def.isMelee;
       if (isGun) {
-        const stock = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.14, 0.42), mats.timberCharred);
+        const stock = new THREE.Mesh(createRoundedBoxGeo(0.1, 0.14, 0.42, 0.025, 2), mats.timberCharred);
         stock.position.set(0, 0.1, 0.12);
         g.add(stock);
-        const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, 0.56, 8), mats.brassTarnished);
+        const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, 0.56, 14), mats.brassTarnished);
         barrel.rotation.x = Math.PI / 2;
         barrel.position.set(0, 0.15, -0.22);
         g.add(barrel);
       } else {
-        const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.7, 8), mats.timberLight);
+        const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.7, 12), mats.timberLight);
         handle.rotation.x = Math.PI / 2;
         handle.position.y = 0.08;
         g.add(handle);
-        const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 0.16), mats.ironRail);
+        const head = new THREE.Mesh(createRoundedBoxGeo(0.32, 0.08, 0.16, 0.02, 2), mats.ironRail);
         head.position.set(0, 0.1, -0.28);
         g.add(head);
       }
@@ -514,7 +514,7 @@ export function createItemManager(scene, matLib, trainSys) {
 
   function computeWeldPlacement(player, camera, carryDefId, carryRotY) {
     const def = ITEM_DEFS[carryDefId];
-    if (!def || !def.weldable) return null;
+    if (!def || !def.weldable || !camera) return null;
 
     const raycaster = new THREE.Raycaster();
     raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
@@ -538,13 +538,14 @@ export function createItemManager(scene, matLib, trainSys) {
     return { lx, ly, lz, rotY: carryRotY, localNormal };
   }
 
-  function updateWeldGhost(state, carryItem, carryRotY) {
-    if (!carryItem || !carryItem.def.weldable || state.modalOpen) {
+  function updateWeldGhost(state, carryItem, carryRotY, cameraArg = null) {
+    const cam = cameraArg || state?.camera;
+    if (!carryItem || !carryItem.def.weldable || state?.modalOpen || !cam) {
       weldGhostGroup.visible = false;
       return null;
     }
 
-    const placement = computeWeldPlacement(state.player, state.camera, carryItem.defId, carryRotY);
+    const placement = computeWeldPlacement(state.player, cam, carryItem.defId, carryRotY);
     if (!placement) {
       weldGhostGroup.visible = false;
       return null;

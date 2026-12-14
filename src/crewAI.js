@@ -84,9 +84,12 @@ export function createCrewManager(scene, matLib, trainSys, itemMgr, playerCtrl) 
       dist,
       onTrain: false,
       deckSlotX: idx === 0 ? -0.95 : 0.95,
-      deckSlotZ: idx === 0 ? 5.6 : 13.6,
+      deckSlotZ: idx === 0 ? 3.6 : 5.4,
       fireCooldown: 0,
       repairTimer: 0,
+      healCooldown: 0,
+      stokeTimer: 0,
+      scavengeTimer: 0,
       mannedTurret: null,
       walkPhase: 0,
       group: g,
@@ -181,13 +184,29 @@ export function createCrewManager(scene, matLib, trainSys, itemMgr, playerCtrl) 
       }
 
       if (c.fireCooldown > 0) c.fireCooldown = Math.max(0, c.fireCooldown - dt);
+      if (c.healCooldown > 0) c.healCooldown = Math.max(0, c.healCooldown - dt);
+      if (c.stokeTimer > 0) c.stokeTimer = Math.max(0, c.stokeTimer - dt);
+      if (c.scavengeTimer > 0) c.scavengeTimer = Math.max(0, c.scavengeTimer - dt);
 
       // Carry train motion
       if (c.onTrain) {
         c.dist += train.frameDeltaDist;
       }
 
-      // Steam Engineer passively repairs damaged welded armor/turrets
+      // Field First-Aid when player drops below 50% HP
+      if (
+        player.alive &&
+        player.hp < player.maxHp * 0.5 &&
+        c.healCooldown <= 0 &&
+        Math.hypot(player.x - c.x, player.dist - c.dist) < 6.5
+      ) {
+        c.healCooldown = 25;
+        playerCtrl.healPlayer(18, state);
+        sound.playSmelt?.();
+        state.notify(`${c.name} patched your wounds (+18 HP)!`, 'good');
+      }
+
+      // Steam Engineer passively repairs welded armor/turrets AND auto-stokes firebox below 60% fuel
       if (c.role === 'engineer') {
         c.repairTimer += dt;
         if (c.repairTimer >= 2.0) {
@@ -199,7 +218,36 @@ export function createCrewManager(scene, matLib, trainSys, itemMgr, playerCtrl) 
             }
           }
         }
+        if (train.boilerFuel < 60 && c.stokeTimer <= 0 && Math.abs(train.speed) < 15) {
+          const fuelItem = itemMgr.worldItems.find(
+            (it) =>
+              !it.isWelded &&
+              it.def?.fuel > 0 &&
+              it.defId !== 'coal_crate' &&
+              (it.onTrain || Math.hypot(it.x - c.x, it.dist - c.dist) < 10)
+          );
+          if (fuelItem) {
+            c.stokeTimer = 4.0;
+            const gained = fuelItem.def.fuel;
+            const fname = fuelItem.def.name;
+            itemMgr.removeWorldItem(fuelItem);
+            trainSys.addFuel(gained);
+            sound.playFireboxStoke?.();
+            state.notify(`${c.name} stoked ${fname} (+${gained}% Boiler Fuel)!`, 'good');
+          }
+        }
       }
+
+      // Auto-board if train starts moving while crew is on the ground
+      if (!c.onTrain && Math.abs(train.speed) > 3.5) {
+        c.x = c.deckSlotX;
+        c.y = 1.25;
+        c.dist = train.dist - c.deckSlotZ;
+        c.onTrain = true;
+      }
+
+      let walkDx = 0;
+      let walkDd = 0;
 
       // Determine desired anchor position
       if (stance === 'HOLD_TRAIN') {
@@ -221,29 +269,77 @@ export function createCrewManager(scene, matLib, trainSys, itemMgr, playerCtrl) 
           c.dist = train.dist - c.mannedTurret.localZ - 0.55;
           c.onTrain = true;
         } else {
-          const targetX = c.deckSlotX;
-          const targetDist = train.dist - c.deckSlotZ;
-          const dx = targetX - c.x;
-          const dd = targetDist - c.dist;
-          const d = Math.hypot(dx, dd);
-          if (d > 26 && Math.abs(train.speed) > 10) {
-            // Board instantaneously if train sped away while far behind
-            c.x = targetX;
-            c.y = 1.25;
-            c.dist = targetDist;
-            c.onTrain = true;
-          } else if (d > 0.35) {
-            const spd = Math.max(7.8, Math.abs(train.speed) + 4);
-            c.x += (dx / d) * spd * dt;
-            c.dist += (dd / d) * spd * dt;
-            c.walkPhase += dt * 10;
+          // When stopped & safe, auto-scavenge nearby loose ground fuel/valuables onto Flatbed 1
+          const dangerNear = state.enemies?.some(
+            (e) => e.alive && Math.hypot(e.x - c.x, e.dist - c.dist) < 14
+          );
+          let scavengeTarget = null;
+          if (!dangerNear && Math.abs(train.speed) < 1.0) {
+            let bestItemD = 14;
+            for (const it of itemMgr.worldItems) {
+              if (it.isWelded || it.onTrain) continue;
+              if (it.def?.size !== 'small') continue;
+              if (it.def.category !== 'fuel' && it.def.category !== 'valuable') continue;
+              const idist = Math.hypot(it.x - c.x, it.dist - c.dist);
+              if (idist < bestItemD) {
+                bestItemD = idist;
+                scavengeTarget = it;
+              }
+            }
+          }
+
+          if (scavengeTarget) {
+            const dx = scavengeTarget.x - c.x;
+            const dd = scavengeTarget.dist - c.dist;
+            const d = Math.hypot(dx, dd);
+            if (d < 1.4) {
+              const dropZ = 3.9 + i * 1.4;
+              const dropName = scavengeTarget.def.name;
+              const dropDefId = scavengeTarget.defId;
+              itemMgr.removeWorldItem(scavengeTarget);
+              itemMgr.spawnWorldItem(dropDefId, c.deckSlotX * 0.5, 1.35, train.dist - dropZ, { onTrain: true }, state);
+              if (c.scavengeTimer <= 0) {
+                c.scavengeTimer = 6;
+                state.notify(`${c.name} loaded ${dropName} onto Flatbed 1`, 'info');
+              }
+            } else {
+              const spd = 7.4;
+              c.x += (dx / d) * spd * dt;
+              c.dist += (dd / d) * spd * dt;
+              c.walkPhase += dt * 10;
+              walkDx = dx;
+              walkDd = dd;
+            }
+          } else {
+            const targetX = c.deckSlotX;
+            const targetDist = train.dist - c.deckSlotZ;
+            const dx = targetX - c.x;
+            const dd = targetDist - c.dist;
+            const d = Math.hypot(dx, dd);
+            if (d > 18 && Math.abs(train.speed) > 4) {
+              c.x = targetX;
+              c.y = 1.25;
+              c.dist = targetDist;
+              c.onTrain = true;
+            } else if (d > 0.35) {
+              const spd = Math.max(8.2, Math.abs(train.speed) + 4);
+              c.x += (dx / d) * spd * dt;
+              c.dist += (dd / d) * spd * dt;
+              c.walkPhase += dt * 10;
+              walkDx = dx;
+              walkDd = dd;
+            }
           }
         }
       } else {
-        // FOLLOW stance: stay ~3.2m behind/flanking player
-        const offsetAngle = i === 0 ? -2.3 : 2.3;
-        const targetX = player.x + Math.sin(player.yaw + offsetAngle) * 2.8;
-        const targetDist = player.dist - Math.cos(player.yaw + offsetAngle) * 2.8;
+        // FOLLOW stance: stay aboard deck bounds when player is on train; otherwise flank on ground
+        const offsetAngle = i === 0 ? -2.2 : 2.2;
+        let targetX = player.x + Math.sin(player.yaw + offsetAngle) * 2.2;
+        let targetDist = player.dist - Math.cos(player.yaw + offsetAngle) * 2.2;
+        if (player.onTrain) {
+          targetX = Math.max(-1.25, Math.min(1.25, targetX));
+          targetDist = Math.max(train.dist - 17.5, Math.min(train.dist + 1.5, targetDist));
+        }
         const dx = targetX - c.x;
         const dd = targetDist - c.dist;
         const d = Math.hypot(dx, dd);
@@ -252,6 +348,8 @@ export function createCrewManager(scene, matLib, trainSys, itemMgr, playerCtrl) 
           c.x += (dx / d) * spd * dt;
           c.dist += (dd / d) * spd * dt;
           c.walkPhase += dt * 9;
+          walkDx = dx;
+          walkDd = dd;
         }
       }
 
@@ -266,16 +364,20 @@ export function createCrewManager(scene, matLib, trainSys, itemMgr, playerCtrl) 
         c.onTrain = false;
       }
 
-      // Acquire & fire at nearest enemy
+      // Acquire & fire at highest-priority enemy (boarders/near-train threats first)
       let nearest = null;
-      const effectiveRange = c.mannedTurret ? 72 : c.range;
-      let bestD = effectiveRange;
+      const effectiveRange = c.mannedTurret ? 72 : c.role === 'rifleman' ? 58 : 44;
+      let bestScore = Infinity;
       for (const e of state.enemies) {
         if (!e.alive) continue;
         const d = Math.hypot(e.x - c.x, e.dist - c.dist);
-        if (d < bestD) {
-          bestD = d;
-          nearest = e;
+        if (d <= effectiveRange) {
+          const isBoarder = Math.abs(e.x) < 3.0 && Math.abs(e.dist - train.dist) < 22;
+          const score = d - (isBoarder ? 18 : 0);
+          if (score < bestScore) {
+            bestScore = score;
+            nearest = e;
+          }
         }
       }
 
@@ -300,6 +402,10 @@ export function createCrewManager(scene, matLib, trainSys, itemMgr, playerCtrl) 
           const gain = sound.gainByDistance(c.x, c.dist, player.x, player.dist, 75);
           sound.playGunshot(c.mannedTurret ? 'gatling' : 'rifle', gain * 0.65);
         }
+      } else if (Math.abs(walkDx) > 0.05 || Math.abs(walkDd) > 0.05) {
+        c.group.rotation.y = Math.atan2(-walkDx, walkDd);
+      } else {
+        c.group.rotation.y = 0;
       }
 
       for (let li = 0; li < Math.min(2, c.limbs.length); li++) {

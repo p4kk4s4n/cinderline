@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ITEM_DEFS, toSceneZ } from './config.js';
 import { createItemMesh } from './items.js';
 import { sound } from './audio.js';
+import { createRoundedBoxGeo } from './materials.js';
 
 export function createCombatSystem(scene, camera, matLib, playerCtrl, itemMgr, worldMgr) {
   const { mats, glowTexture } = matLib;
@@ -49,37 +50,37 @@ export function createCombatSystem(scene, camera, matLib, playerCtrl, itemMgr, w
 
     if (def.isMelee) {
       if (def.id === 'bone_saw') {
-        const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.18, 8), mats.timberCharred);
+        const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.18, 12), mats.timberCharred);
         g.add(grip);
-        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.44, 0.09), mats.silverMetal);
+        const blade = new THREE.Mesh(createRoundedBoxGeo(0.015, 0.44, 0.09, 0.004, 2), mats.silverMetal);
         blade.position.set(0, 0.28, -0.02);
         g.add(blade);
       } else if (def.id === 'iron_pickaxe') {
-        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.62, 8), mats.timberLight);
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.62, 12), mats.timberLight);
         shaft.position.y = 0.2;
         g.add(shaft);
-        const head = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.07, 0.46), mats.ironRiveted);
+        const head = new THREE.Mesh(createRoundedBoxGeo(0.06, 0.07, 0.46, 0.015, 2), mats.ironRiveted);
         head.position.set(0, 0.48, -0.04);
         g.add(head);
       } else if (def.id === 'heavy_wrench') {
-        const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.5, 0.06), mats.ironRiveted);
+        const shaft = new THREE.Mesh(createRoundedBoxGeo(0.04, 0.5, 0.06, 0.01, 2), mats.ironRiveted);
         shaft.position.y = 0.2;
         g.add(shaft);
-        const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, 0.16), mats.brassTarnished);
+        const jaw = new THREE.Mesh(createRoundedBoxGeo(0.06, 0.14, 0.16, 0.015, 2), mats.brassTarnished);
         jaw.position.set(0, 0.46, -0.03);
         g.add(jaw);
       } else if (def.id === 'steam_gauntlets') {
-        const fist = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.18, 0.26), mats.brassTarnished);
+        const fist = new THREE.Mesh(createRoundedBoxGeo(0.16, 0.18, 0.26, 0.035, 3), mats.brassTarnished);
         fist.position.set(0, 0.08, -0.1);
         g.add(fist);
-        const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.22, 8), mats.emberCoal);
+        const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.22, 12), mats.emberCoal);
         pipe.rotation.x = Math.PI / 2;
         pipe.position.set(0.05, 0.16, -0.04);
         g.add(pipe);
       } else {
-        const hilt = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.16, 0.08), mats.brassBright);
+        const hilt = new THREE.Mesh(createRoundedBoxGeo(0.04, 0.16, 0.08, 0.01, 2), mats.brassBright);
         g.add(hilt);
-        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.58, 0.055), mats.silverMetal);
+        const blade = new THREE.Mesh(createRoundedBoxGeo(0.015, 0.58, 0.055, 0.004, 2), mats.silverMetal);
         blade.position.set(0, 0.34, -0.01);
         g.add(blade);
       }
@@ -89,12 +90,12 @@ export function createCombatSystem(scene, camera, matLib, playerCtrl, itemMgr, w
 
     if (def.category === 'weapon') {
       const isLong = def.id === 'repeating_rifle' || def.id === 'steam_repeater' || def.id === 'blunderbuss';
-      const stock = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.11, isLong ? 0.34 : 0.18), mats.timberCharred);
+      const stock = new THREE.Mesh(createRoundedBoxGeo(0.06, 0.11, isLong ? 0.34 : 0.18, 0.015, 2), mats.timberCharred);
       stock.position.set(0, -0.02, 0.06);
       g.add(stock);
 
       const receiver = new THREE.Mesh(
-        new THREE.BoxGeometry(0.065, 0.095, 0.18),
+        createRoundedBoxGeo(0.065, 0.095, 0.18, 0.015, 2),
         def.id === 'revolver' || def.id === 'steam_repeater' ? mats.brassTarnished : mats.ironRiveted
       );
       receiver.position.set(0, 0.03, -0.06);
@@ -106,7 +107,7 @@ export function createCombatSystem(scene, camera, matLib, playerCtrl, itemMgr, w
           def.id === 'blunderbuss' ? 0.038 : 0.018,
           0.022,
           barrelLen,
-          10
+          14
         ),
         def.id === 'steam_repeater' ? mats.brassBright : mats.ironDark
       );
@@ -115,7 +116,7 @@ export function createCombatSystem(scene, camera, matLib, playerCtrl, itemMgr, w
       g.add(barrel);
 
       if (def.id === 'revolver') {
-        const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.08, 8), mats.brassBright);
+        const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.08, 14), mats.brassBright);
         cyl.rotation.x = Math.PI / 2;
         cyl.position.set(0, 0.04, -0.08);
         g.add(cyl);

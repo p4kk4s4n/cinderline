@@ -775,7 +775,7 @@ export function createPlayerController(scene, camera, domElement, matLib, trainS
 
     // Update weld ghost & carry visual
     syncCarryVisual();
-    itemMgr.updateWeldGhost(state, player.carriedItem, player.carryRotY);
+    itemMgr.updateWeldGhost(state, player.carriedItem, player.carryRotY, camera);
 
     // Trigger continuous automatic fire / melee hold
     if ((mouseDownLeft || touchFire) && !state.modalOpen && !player.mountedTurret && !player.carriedItem) {

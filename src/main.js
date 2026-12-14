@@ -38,16 +38,16 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x6e655c);
-scene.fog = new THREE.FogExp2(0x6e655c, 0.0042);
+scene.background = new THREE.Color(0xc9dff0);
+scene.fog = new THREE.FogExp2(0xd8e4ec, 0.0028);
 
 const camera = new THREE.PerspectiveCamera(74, window.innerWidth / window.innerHeight, 0.08, 560);
 scene.add(camera);
 
-const hemiLight = new THREE.HemisphereLight(0xdfd3c0, 0x3b312a, 1.05);
+const hemiLight = new THREE.HemisphereLight(0xf7f2e8, 0xb8a68e, 1.25);
 scene.add(hemiLight);
 
-const moonLight = new THREE.DirectionalLight(0xf7e6c8, 1.3);
+const moonLight = new THREE.DirectionalLight(0xfff5e4, 1.45);
 moonLight.position.set(35, 65, 25);
 scene.add(moonLight);
 
@@ -409,6 +409,7 @@ function startRun(seedOverride = null, remoteFillBots = false) {
       crankSoundTimer: 0,
     },
     lights: { hemi: hemiLight, moon: moonLight },
+    camera,
     train: trainSys.train,
     player: playerCtrl.player,
     enemies: enemyMgr.enemies,
@@ -456,11 +457,11 @@ function startRun(seedOverride = null, remoteFillBots = false) {
     const humanCount = net.isMultiplayer ? Math.max(1, net.roster?.length || 1) : 1;
     const botSlots = Math.max(0, Math.min(2, 4 - humanCount));
     if (botSlots >= 1) {
-      crewMgr.hireCrew('rifleman', -0.95, trainSys.train.dist - 5.6, state);
+      crewMgr.hireCrew('rifleman', -0.95, trainSys.train.dist - 3.6, state);
       botsSpawned++;
     }
     if (botSlots >= 2) {
-      crewMgr.hireCrew('engineer', 0.95, trainSys.train.dist - 13.6, state);
+      crewMgr.hireCrew('engineer', 0.95, trainSys.train.dist - 5.4, state);
       botsSpawned++;
     }
   }

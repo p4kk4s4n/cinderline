@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'cinderline-v1.2.0';
+const CACHE_VERSION = 'cinderline-v1.2.1';
 const CORE_ASSETS = [
   './',
   './index.html',
