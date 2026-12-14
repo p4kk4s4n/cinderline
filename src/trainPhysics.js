@@ -163,7 +163,7 @@ export function createTrainSystem(scene, matLib) {
   group.add(plowGroup);
 
   // --- BOILER & CHIMNEY (localZ -7.5 .. -2.0) ---
-  const boilerGeo = new THREE.CylinderGeometry(1.12, 1.12, 5.5, 20);
+  const boilerGeo = new THREE.CylinderGeometry(1.12, 1.12, 5.5, 36);
   const boiler = new THREE.Mesh(boilerGeo, mats.ironRiveted);
   boiler.rotation.x = Math.PI / 2;
   boiler.position.set(0, 2.25, -4.75);
@@ -171,33 +171,39 @@ export function createTrainSystem(scene, matLib) {
   group.add(boiler);
   registerWeldSurface(boiler);
 
-  // Brass boiler rings
+  // Brass boiler rings & curved side handrails
   for (const bz of [-7.1, -6.0, -4.8, -3.6, -2.4]) {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.14, 0.065, 8, 24), mats.brassTarnished);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.14, 0.065, 14, 36), mats.brassTarnished);
     ring.position.set(0, 2.25, bz);
     group.add(ring);
   }
+  for (const side of [-1, 1]) {
+    const handrail = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 5.3, 12), mats.brassBright);
+    handrail.rotation.x = Math.PI / 2;
+    handrail.position.set(side * 1.18, 2.7, -4.75);
+    group.add(handrail);
+  }
 
   // Smokebox front plate + brass insignia
-  const smokeFront = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.12, 0.35, 20), mats.ironDark);
+  const smokeFront = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.12, 0.35, 32), mats.ironDark);
   smokeFront.rotation.x = Math.PI / 2;
   smokeFront.position.set(0, 2.25, -7.58);
   group.add(smokeFront);
 
   // Steam Dome
-  const dome = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.52, 0.75, 16), mats.brassTarnished);
+  const dome = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.52, 0.75, 28), mats.brassTarnished);
   dome.position.set(0, 3.45, -4.2);
   group.add(dome);
-  const domeCap = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 10), mats.brassTarnished);
+  const domeCap = new THREE.Mesh(new THREE.SphereGeometry(0.45, 24, 16), mats.brassTarnished);
   domeCap.position.set(0, 3.82, -4.2);
   group.add(domeCap);
 
   // Chimney Smokestack
-  const chimney = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 1.45, 16), mats.ironDark);
+  const chimney = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 1.45, 28), mats.ironDark);
   chimney.position.set(0, 3.85, -6.35);
   chimney.castShadow = true;
   group.add(chimney);
-  const chimneyRim = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.34, 0.25, 16), mats.brassTarnished);
+  const chimneyRim = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.34, 0.25, 28), mats.brassTarnished);
   chimneyRim.position.set(0, 4.58, -6.35);
   group.add(chimneyRim);
 
@@ -251,11 +257,11 @@ export function createTrainSystem(scene, matLib) {
       const wheelGroup = new THREE.Group();
       wheelGroup.position.set(side * 1.38, 0.72, wz);
 
-      const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.18, 20), mats.ironDark);
+      const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.18, 32), mats.ironDark);
       tire.rotation.z = Math.PI / 2;
       wheelGroup.add(tire);
 
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.06, 8, 20), mats.brassTarnished);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.06, 12, 32), mats.brassTarnished);
       rim.rotation.y = Math.PI / 2;
       wheelGroup.add(rim);
 
@@ -429,22 +435,28 @@ export function createTrainSystem(scene, matLib) {
     'whistle'
   );
 
-  // 5. 3D Canvas-Textured Gauges & Odometer (y = 2.48, localZ = -1.84)
+  // 5. 3D Canvas-Textured Gauges & Odometer with Brass Bezels (y = 2.52, localZ = -1.84)
   const speedDialData = createDialTexture();
   const speedDialMesh = new THREE.Mesh(
-    new THREE.CircleGeometry(0.22, 24),
+    new THREE.CircleGeometry(0.22, 32),
     new THREE.MeshBasicMaterial({ map: speedDialData.tex })
   );
   speedDialMesh.position.set(-0.56, 2.52, -1.84);
   group.add(speedDialMesh);
+  const speedBezel = new THREE.Mesh(new THREE.TorusGeometry(0.225, 0.02, 10, 32), mats.brassBright);
+  speedBezel.position.set(-0.56, 2.52, -1.84);
+  group.add(speedBezel);
 
   const fuelDialData = createDialTexture();
   const fuelDialMesh = new THREE.Mesh(
-    new THREE.CircleGeometry(0.22, 24),
+    new THREE.CircleGeometry(0.22, 32),
     new THREE.MeshBasicMaterial({ map: fuelDialData.tex })
   );
   fuelDialMesh.position.set(0, 2.52, -1.84);
   group.add(fuelDialMesh);
+  const fuelBezel = new THREE.Mesh(new THREE.TorusGeometry(0.225, 0.02, 10, 32), mats.brassBright);
+  fuelBezel.position.set(0, 2.52, -1.84);
+  group.add(fuelBezel);
 
   const odoDialData = createDialTexture();
   const odoDialMesh = new THREE.Mesh(
@@ -517,16 +529,20 @@ export function createTrainSystem(scene, matLib) {
   ramp.rotation.x = -rampAngle;
   group.add(ramp);
 
-  // --- CHIMNEY SMOKE & EMBER PARTICLE POOL ---
+  // --- CHIMNEY SMOKE & EMBER PARTICLE POOL (Soft Radial Clouds) ---
   const MAX_SMOKE = 52;
   const smokePool = [];
-  const smokeGeo = new THREE.DodecahedronGeometry(0.42, 0);
   for (let i = 0; i < MAX_SMOKE; i++) {
     const isEmber = i % 7 === 0;
-    const mat = isEmber
-      ? new THREE.MeshBasicMaterial({ color: 0xff7824, transparent: true, opacity: 0.9 })
-      : new THREE.MeshBasicMaterial({ color: 0x262527, transparent: true, opacity: 0.55, depthWrite: false });
-    const mesh = new THREE.Mesh(smokeGeo, mat);
+    const mat = new THREE.SpriteMaterial({
+      map: glowTexture,
+      color: isEmber ? 0xff7f2e : 0x3a3735,
+      transparent: true,
+      opacity: isEmber ? 0.9 : 0.46,
+      blending: isEmber ? THREE.AdditiveBlending : THREE.NormalBlending,
+      depthWrite: false,
+    });
+    const mesh = new THREE.Sprite(mat);
     mesh.visible = false;
     scene.add(mesh);
     smokePool.push({
@@ -541,7 +557,7 @@ export function createTrainSystem(scene, matLib) {
       vx: 0,
       vy: 0,
       vDist: 0,
-      scale0: isEmber ? 0.18 : 0.7,
+      scale0: isEmber ? 0.35 : 1.15,
     });
   }
 

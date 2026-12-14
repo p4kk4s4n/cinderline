@@ -71,8 +71,12 @@ const net = createNetworkManager(scene, matLib, {
   onLobbyError(msg) {
     ui?.addToast(msg, 'warn');
   },
-  onRemoteRunStarted(runSeed) {
-    startRun(runSeed);
+  onToast(msg, kind) {
+    ui?.addToast(msg, kind || 'info');
+  },
+  onRemoteRunStarted(runSeed, _roster, fillWithBots) {
+    if (net.isHost) return;
+    startRun(runSeed, !!fillWithBots);
   },
   onRemoteRunEnded(victory) {
     if (state && state.running) finishRun(victory, true);
@@ -117,10 +121,35 @@ const net = createNetworkManager(scene, matLib, {
       } else {
         net.sendHostEvent({ event: 'revived', targetId: msg.targetId, healPct: msg.healPct, by: msg.by });
       }
+    } else {
+      const evName = msg.action === 'world_event' ? msg.event : msg.action;
+      if (evName === 'ore_broken' && msg.nodeId) {
+        worldMgr.applyRemoteOreBroken(msg.nodeId);
+        net.sendHostEvent({ event: 'ore_broken', nodeId: msg.nodeId, senderId: msg.senderId || msg.fromId });
+      } else if (evName === 'container_opened' && msg.containerId) {
+        worldMgr.applyRemoteContainerOpened(msg.containerId);
+        net.sendHostEvent({
+          event: 'container_opened',
+          containerId: msg.containerId,
+          senderId: msg.senderId || msg.fromId,
+        });
+      } else if (evName === 'item_welded' && msg.defId) {
+        itemMgr.spawnWeldedOnTrain(msg.defId, msg.lx, msg.ly, msg.lz, msg.rotY || 0, state);
+        net.sendHostEvent({
+          event: 'item_welded',
+          defId: msg.defId,
+          lx: msg.lx,
+          ly: msg.ly,
+          lz: msg.lz,
+          rotY: msg.rotY || 0,
+          senderId: msg.senderId || msg.fromId,
+        });
+      }
     }
   },
   onHostEvent(msg) {
     if (!state || !state.running) return;
+    if (msg.senderId && msg.senderId === net.playerId) return;
     if (msg.event === 'revived' && msg.targetId === net.playerId) {
       state.player.alive = true;
       state.player.hp = Math.round(state.player.maxHp * (msg.healPct || 0.5));
@@ -135,6 +164,12 @@ const net = createNetworkManager(scene, matLib, {
         sound.playSmelt();
         state.notify(`Smelter Chute credited +$${earned} to your wallet!`, 'good');
       }
+    } else if (msg.event === 'ore_broken' && msg.nodeId) {
+      worldMgr.applyRemoteOreBroken(msg.nodeId);
+    } else if (msg.event === 'container_opened' && msg.containerId) {
+      worldMgr.applyRemoteContainerOpened(msg.containerId);
+    } else if (msg.event === 'item_welded' && msg.defId) {
+      itemMgr.spawnWeldedOnTrain(msg.defId, msg.lx, msg.ly, msg.lz, msg.rotY || 0, state);
     }
   },
   onPlayerLeft() {
@@ -335,7 +370,7 @@ function finishRun(victory, fromRemote = false) {
   ui.showDebrief(victory, state, newlyUnlocked);
 }
 
-function startRun(seedOverride = null) {
+function startRun(seedOverride = null, remoteFillBots = false) {
   const runSeed = seedOverride ?? (Date.now() & 0x7fffffff);
   if (net.isMultiplayer && net.isHost && seedOverride === null) {
     net.broadcastRunStart(runSeed);
@@ -412,16 +447,28 @@ function startRun(seedOverride = null) {
   playerCtrl.initForClass(clsDef);
   worldMgr.update(0, state);
 
-  // Solo + AI Bots mode (works everywhere, including static GitHub Pages)
-  if (net.mode === 'bots') {
-    crewMgr.hireCrew('rifleman', -0.95, trainSys.train.dist - 5.6, state);
-    crewMgr.hireCrew('engineer', 0.95, trainSys.train.dist - 13.6, state);
+  // Solo + AI Bots OR Host-enabled Fill Empty Seats with AI Bots
+  const fillBots =
+    net.mode === 'bots' ||
+    ((net.mode === 'host' || net.mode === 'client') && (net.fillWithBots || remoteFillBots));
+  let botsSpawned = 0;
+  if (fillBots) {
+    const humanCount = net.isMultiplayer ? Math.max(1, net.roster?.length || 1) : 1;
+    const botSlots = Math.max(0, Math.min(2, 4 - humanCount));
+    if (botSlots >= 1) {
+      crewMgr.hireCrew('rifleman', -0.95, trainSys.train.dist - 5.6, state);
+      botsSpawned++;
+    }
+    if (botSlots >= 2) {
+      crewMgr.hireCrew('engineer', 0.95, trainSys.train.dist - 13.6, state);
+      botsSpawned++;
+    }
   }
 
   ui.showInGameHUD(state);
   ui.addToast(
-    net.mode === 'bots'
-      ? `Boarded as ${clsDef.name} with 2 AI Bots aboard! Press [V] to toggle Hold/Follow.`
+    botsSpawned > 0
+      ? `Boarded as ${clsDef.name} with ${botsSpawned} AI Helper Bot(s)! Press [V] to toggle Hold/Follow.`
       : `Boarded as ${clsDef.name}. Stoke firebox [E] & pull Throttle Lever!`,
     'info'
   );
@@ -466,7 +513,12 @@ ui.bindStaticControls(() => state, net, updater, mobileCtrl);
 playerCtrl.bindEvents(() => state);
 mobileCtrl.bindEvents(() => state);
 ui.showClassSelection(saveData);
-net.fetchLanInfo();
+net.fetchLanInfo().then((lanInfo) => {
+  const roomPin = new URLSearchParams(window.location.search).get('room')?.trim();
+  if (roomPin && lanInfo) {
+    net.joinPinRoom(roomPin, net.localName, saveData.selectedClass || 'doctor');
+  }
+});
 updater.init();
 
 window.addEventListener('resize', () => {

@@ -7,6 +7,8 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="./styles.css" />
+  <script src="./vendor/qrcode.min.js"></script>
+  <script src="./vendor/jsQR.min.js"></script>
   <script type="importmap">
     {
       "imports": {
@@ -19,6 +21,7 @@
   <canvas id="game-canvas"></canvas>
   <div id="vignette-overlay"></div>
   <div id="damage-flash"></div>
+  <div id="toast-container"></div>
 
   <!-- PRE-RUN CLASS SELECTION SCREEN -->
   <div id="class-select-screen" class="screen-overlay active">
@@ -26,39 +29,34 @@
       <header class="title-header">
         <div class="brass-rivet tl"></div><div class="brass-rivet tr"></div>
         <div class="brass-rivet bl"></div><div class="brass-rivet br"></div>
+        <div class="header-top-row">
+          <div class="header-pills">
+            <span class="ver-pill">v1.2.0</span>
+            <span id="offline-ready-pill" class="ver-pill green">OFFLINE READY</span>
+          </div>
+          <button id="btn-open-settings" class="brass-btn mini">⚙ Settings</button>
+        </div>
         <p class="eyebrow">IRONBOUND EXTRACTION RAILWAY • SECTOR IX</p>
         <h1>CINDERLINE: 80KM TO SALVATION</h1>
-        <p class="subtitle">Stoke the firebox. Weld your armor. Haul bounties through the ash-choked wasteland to the Salvation Viaduct.</p>
+        <p class="subtitle">Stoke the firebox, weld your armor, mine gems, and survive 80km solo or with up to 4 friends over local Wi-Fi.</p>
         <div id="career-ledger" class="career-ledger"></div>
       </header>
 
       <div id="class-grid" class="class-grid"></div>
-
-      <div class="coop-bar">
-        <div class="coop-controls">
-          <input id="coop-name-input" class="coop-input" type="text" maxlength="18" placeholder="Your Name" />
-          <button id="btn-coop-solo" class="brass-btn mini active-dbg">Solo</button>
-          <button id="btn-coop-bots" class="brass-btn mini">Solo + AI Bots</button>
-          <button id="btn-coop-host" class="brass-btn mini">Host Wi-Fi (1–4P)</button>
-          <button id="btn-coop-join" class="brass-btn mini">Join Wi-Fi</button>
-        </div>
-        <div id="coop-status-line" class="coop-status muted-text">Solo Mode • Play Solo, Solo + AI Bots, or Host/Join Wi-Fi locally</div>
-      </div>
+      <div id="class-spotlight" class="class-spotlight"></div>
 
       <footer class="class-footer">
-        <div class="controls-strip">
-          <span><b>WASD</b> Move</span>
-          <span><b>Shift</b> Sprint</span>
-          <span><b>E</b> Interact / Throttle / Crank</span>
-          <span><b>R</b> Weld / Reload</span>
-          <span><b>F / X</b> Stow Sack</span>
-          <span><b>Tab</b> 10-Slot Sack</span>
-          <span><b>V</b> Crew Stance</span>
-          <span><b>F9</b> Playtest Tools</span>
+        <div class="coop-controls">
+          <input id="coop-name-input" class="coop-input" type="text" maxlength="18" placeholder="Your Name" />
+          <label class="helper-toggle">
+            <input id="chk-helper-bots" type="checkbox" />
+            <span>+ AI Helper Bots</span>
+          </label>
         </div>
         <div class="launch-actions">
-          <button id="btn-open-settings" class="brass-btn">Settings & Updates</button>
-          <button id="btn-launch-run" class="brass-btn primary">BOARD THE CINDERLINE</button>
+          <button id="btn-launch-run" class="brass-btn primary">Play Solo</button>
+          <button id="btn-coop-host" class="brass-btn coop-host-btn">Host Room (1–4P)</button>
+          <button id="btn-coop-join" class="brass-btn coop-join-btn">Join Room</button>
         </div>
       </footer>
     </div>
@@ -111,10 +109,9 @@
       </div>
     </div>
 
-    <!-- Top Left Controls Quick Hint & Debug Button -->
+    <!-- Top Left Clean Class Pill -->
     <div class="hud-top-left">
       <div id="hud-class-badge" class="brass-panel mini-badge"></div>
-      <button id="btn-hud-debug" class="brass-btn mini">Playtest [F9]</button>
     </div>
 
     <!-- Center Crosshair, Hitmarker & Interact Prompt -->
@@ -125,9 +122,6 @@
       <div id="enemy-bounty-tag" class="hidden"></div>
       <div id="interact-prompt" class="hidden"></div>
     </div>
-
-    <!-- Notification Toasts -->
-    <div id="toast-container"></div>
 
     <!-- Bottom Left Vitals & Boiler -->
     <div class="hud-bottom-left brass-panel">
@@ -215,6 +209,7 @@
       <div class="pause-actions">
         <button id="btn-toggle-mute" class="brass-btn">Audio: ON</button>
         <button id="btn-pause-settings" class="brass-btn">Settings & Updates</button>
+        <button id="btn-hud-debug" class="brass-btn">Playtest Tools [F9]</button>
         <button id="btn-pause-restart" class="brass-btn">Restart Run</button>
         <button id="btn-pause-classes" class="brass-btn">Return to Class Select</button>
       </div>
@@ -232,6 +227,100 @@
     </div>
   </div>
 
+  <!-- KID-FRIENDLY 1-4P OFFLINE WI-FI CO-OP ROOM MODAL -->
+  <div id="modal-coop-room" class="modal-backdrop hidden">
+    <div class="modal-box wide brass-panel">
+      <div class="modal-head">
+        <div>
+          <h2 id="room-modal-title">WI-FI CO-OP ROOM</h2>
+          <div id="room-mode-sub" class="muted-text">Zero Internet Required • Up to 4 Players on Same Wi-Fi</div>
+        </div>
+        <button id="btn-leave-room" class="brass-btn">Leave Room</button>
+      </div>
+
+      <div id="room-seats-grid" class="room-seats-grid"></div>
+
+      <!-- Host Panel -->
+      <div id="room-host-panel" class="room-panel hidden">
+        <div id="room-lan-box" class="room-subbox hidden">
+          <div class="room-pin-badge">ROOM PIN: <span id="room-pin-display" class="mono-num">----</span></div>
+          <p class="muted-text">Friends on your Wi-Fi can scan this QR code or type the 4-digit PIN!</p>
+          <canvas id="room-lan-qr" class="qr-canvas" width="210" height="210"></canvas>
+          <div id="room-lan-url" class="mono-num amber-text"></div>
+        </div>
+
+        <div id="room-rtc-host-box" class="room-rtc-grid hidden">
+          <div class="room-subbox">
+            <h4>Step 1: Friend Scans This QR!</h4>
+            <div class="btn-row" id="room-seat-tabs"></div>
+            <canvas id="room-offer-qr" class="qr-canvas" width="220" height="220"></canvas>
+            <div class="btn-row">
+              <button id="btn-copy-offer" class="brass-btn mini">Copy Room Pass</button>
+              <button id="btn-regen-offer" class="brass-btn mini">New Invite</button>
+            </div>
+          </div>
+          <div class="room-subbox">
+            <h4>Step 2: Scan Friend's Reply QR!</h4>
+            <p class="muted-text">After your friend scans Step 1, scan their screen back (or paste their reply code).</p>
+            <button id="btn-host-scan-reply" class="brass-btn primary">📷 Scan Friend's Reply QR</button>
+            <div class="paste-row">
+              <input id="host-reply-input" class="coop-input" type="text" placeholder="Or paste CL1:... reply code" />
+              <button id="btn-host-accept-reply" class="brass-btn mini">Connect</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="room-footer-bar">
+          <label class="helper-toggle">
+            <input id="chk-room-fill-bots" type="checkbox" />
+            <span>Fill empty seats with AI Helper Bots</span>
+          </label>
+          <button id="btn-room-start" class="brass-btn primary">START GAME TOGETHER!</button>
+        </div>
+      </div>
+
+      <!-- Join Panel -->
+      <div id="room-join-panel" class="room-panel hidden">
+        <div id="room-join-lan-box" class="room-subbox hidden">
+          <h4>Enter 4-Digit Room PIN</h4>
+          <div class="pin-join-row">
+            <input id="join-pin-input" class="pin-input mono-num" type="text" maxlength="4" inputmode="numeric" placeholder="1234" />
+            <button id="btn-join-pin" class="brass-btn primary">JOIN ROOM</button>
+          </div>
+        </div>
+
+        <div id="room-join-rtc-box" class="room-rtc-grid hidden">
+          <div class="room-subbox">
+            <h4>Step 1: Scan Host's QR Code</h4>
+            <button id="btn-join-scan-offer" class="brass-btn primary">📷 Scan Host's QR Code</button>
+            <div class="paste-row">
+              <input id="join-offer-input" class="coop-input" type="text" placeholder="Or paste Host's CL1:... code" />
+              <button id="btn-join-paste-offer" class="brass-btn mini">Create Reply</button>
+            </div>
+          </div>
+          <div id="room-join-reply-box" class="room-subbox hidden">
+            <h4>Step 2: Show This to the Host!</h4>
+            <canvas id="join-reply-qr" class="qr-canvas" width="220" height="220"></canvas>
+            <div class="btn-row">
+              <button id="btn-copy-reply" class="brass-btn mini">Copy Reply Pass</button>
+            </div>
+            <p id="join-wait-status" class="amber-text">Waiting for Host to scan your Reply QR...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Shared Camera QR Scanner -->
+      <div id="qr-scanner-box" class="qr-scanner-box hidden">
+        <video id="qr-video" playsinline muted></video>
+        <canvas id="qr-scan-canvas" class="hidden"></canvas>
+        <div class="btn-row">
+          <span class="amber-text">Point camera at friend's QR code...</span>
+          <button id="btn-stop-scan" class="brass-btn mini">Cancel Camera</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- SETTINGS & APP UPDATES MODAL -->
   <div id="modal-settings" class="modal-backdrop hidden">
     <div class="modal-box brass-panel">
@@ -242,11 +331,11 @@
       <div class="settings-section">
         <div class="settings-row">
           <span>Installed Version:</span>
-          <b id="set-cur-ver" class="mono-num">v1.1.2</b>
+          <b id="set-cur-ver" class="mono-num">v1.2.0</b>
         </div>
         <div class="settings-row">
           <span>Latest Deployed Version:</span>
-          <b id="set-lat-ver" class="mono-num">v1.1.2</b>
+          <b id="set-lat-ver" class="mono-num">v1.2.0</b>
         </div>
         <div class="settings-row">
           <label for="sel-touch-mode">Tablet / Mobile Touch Controls:</label>

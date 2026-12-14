@@ -8,6 +8,7 @@ import {
 } from './config.js';
 import { CLASS_DEFS, CLASS_ORDER, persistSaveData } from './classes.js';
 import { sound } from './audio.js';
+import { renderQrToCanvas, startQrScanner, stopQrScanner } from './offlineRtc.js';
 
 export function createUIManager(callbacks) {
   const els = {
@@ -34,11 +35,48 @@ export function createUIManager(callbacks) {
     hudClassBadge: document.getElementById('hud-class-badge'),
 
     coopNameInput: document.getElementById('coop-name-input'),
-    btnCoopSolo: document.getElementById('btn-coop-solo'),
-    btnCoopBots: document.getElementById('btn-coop-bots'),
+    chkHelperBots: document.getElementById('chk-helper-bots'),
     btnCoopHost: document.getElementById('btn-coop-host'),
     btnCoopJoin: document.getElementById('btn-coop-join'),
-    coopStatusLine: document.getElementById('coop-status-line'),
+    offlineReadyPill: document.getElementById('offline-ready-pill'),
+    classSpotlight: document.getElementById('class-spotlight'),
+
+    modalCoopRoom: document.getElementById('modal-coop-room'),
+    roomModalTitle: document.getElementById('room-modal-title'),
+    roomModeSub: document.getElementById('room-mode-sub'),
+    btnLeaveRoom: document.getElementById('btn-leave-room'),
+    roomSeatsGrid: document.getElementById('room-seats-grid'),
+    roomHostPanel: document.getElementById('room-host-panel'),
+    roomLanBox: document.getElementById('room-lan-box'),
+    roomPinDisplay: document.getElementById('room-pin-display'),
+    roomLanQr: document.getElementById('room-lan-qr'),
+    roomLanUrl: document.getElementById('room-lan-url'),
+    roomRtcHostBox: document.getElementById('room-rtc-host-box'),
+    roomSeatTabs: document.getElementById('room-seat-tabs'),
+    roomOfferQr: document.getElementById('room-offer-qr'),
+    btnCopyOffer: document.getElementById('btn-copy-offer'),
+    btnRegenOffer: document.getElementById('btn-regen-offer'),
+    btnHostScanReply: document.getElementById('btn-host-scan-reply'),
+    hostReplyInput: document.getElementById('host-reply-input'),
+    btnHostAcceptReply: document.getElementById('btn-host-accept-reply'),
+    chkRoomFillBots: document.getElementById('chk-room-fill-bots'),
+    btnRoomStart: document.getElementById('btn-room-start'),
+    roomJoinPanel: document.getElementById('room-join-panel'),
+    roomJoinLanBox: document.getElementById('room-join-lan-box'),
+    joinPinInput: document.getElementById('join-pin-input'),
+    btnJoinPin: document.getElementById('btn-join-pin'),
+    roomJoinRtcBox: document.getElementById('room-join-rtc-box'),
+    btnJoinScanOffer: document.getElementById('btn-join-scan-offer'),
+    joinOfferInput: document.getElementById('join-offer-input'),
+    btnJoinPasteOffer: document.getElementById('btn-join-paste-offer'),
+    roomJoinReplyBox: document.getElementById('room-join-reply-box'),
+    joinReplyQr: document.getElementById('join-reply-qr'),
+    btnCopyReply: document.getElementById('btn-copy-reply'),
+    joinWaitStatus: document.getElementById('join-wait-status'),
+    qrScannerBox: document.getElementById('qr-scanner-box'),
+    qrVideo: document.getElementById('qr-video'),
+    qrScanCanvas: document.getElementById('qr-scan-canvas'),
+    btnStopScan: document.getElementById('btn-stop-scan'),
 
     hitmarker: document.getElementById('hitmarker'),
     reloadRing: document.getElementById('reload-ring'),
@@ -105,6 +143,21 @@ export function createUIManager(callbacks) {
   let getStateRef = () => null;
   let netRef = null;
   let lastSaveRef = null;
+  let activeRtcSeatId = 2;
+  let currentOfferToken = '';
+  let currentReplyToken = '';
+  let lastLanQrText = '';
+  const seatOfferCache = new Map();
+
+  function refreshOfflineBadge() {
+    if (!els.offlineReadyPill) return;
+    const swActive = !!navigator.serviceWorker?.controller;
+    if (!navigator.onLine) {
+      els.offlineReadyPill.textContent = swActive ? 'OFFLINE MODE • CACHED' : 'OFFLINE MODE';
+    } else {
+      els.offlineReadyPill.textContent = swActive ? 'OFFLINE READY • CACHED' : 'OFFLINE READY';
+    }
+  }
 
   function releasePointerLock() {
     if (document.pointerLockElement) {
@@ -157,6 +210,18 @@ export function createUIManager(callbacks) {
       }
       els.classGrid.appendChild(card);
     }
+
+    const activeCls = CLASS_DEFS[saveData.selectedClass] || CLASS_DEFS.doctor;
+    if (els.classSpotlight) {
+      els.classSpotlight.innerHTML = `
+        <div>
+          <b>Selected: ${activeCls.badge} ${activeCls.name}</b> —
+          <span>${activeCls.passiveName}: ${activeCls.passiveDesc}</span>
+        </div>
+        <div class="spotlight-gear">Loadout: ${activeCls.gearList.join(' • ')}</div>
+      `;
+    }
+    refreshOfflineBadge();
   }
 
   function showClassSelection(saveData) {
@@ -170,6 +235,7 @@ export function createUIManager(callbacks) {
   }
 
   function showInGameHUD(state) {
+    closeAllModals(state);
     els.classScreen.classList.add('hidden');
     els.debriefScreen.classList.add('hidden');
     els.hud.classList.remove('hidden');
@@ -200,20 +266,34 @@ export function createUIManager(callbacks) {
     setTimeout(() => els.damageFlash.classList.remove('active'), 160);
   }
 
+  function stopScannerUI() {
+    stopQrScanner();
+    els.qrScannerBox?.classList.add('hidden');
+  }
+
+  function openCoopRoomModal() {
+    releasePointerLock();
+    els.modalCoopRoom?.classList.remove('hidden');
+  }
+
   function isAnyModalOpen() {
     return (
       !els.modalSack.classList.contains('hidden') ||
       !els.modalEconomy.classList.contains('hidden') ||
-      !els.modalPause.classList.contains('hidden')
+      !els.modalPause.classList.contains('hidden') ||
+      (els.modalSettings && !els.modalSettings.classList.contains('hidden')) ||
+      (els.modalCoopRoom && !els.modalCoopRoom.classList.contains('hidden'))
     );
   }
 
   function closeAllModals(stateArg) {
     const st = stateArg === undefined ? getStateRef() : stateArg;
+    stopScannerUI();
     els.modalSack.classList.add('hidden');
     els.modalEconomy.classList.add('hidden');
     els.modalPause.classList.add('hidden');
     els.modalSettings?.classList.add('hidden');
+    els.modalCoopRoom?.classList.add('hidden');
     if (st) {
       st.modalOpen = false;
       st.paused = false;
@@ -709,50 +789,185 @@ export function createUIManager(callbacks) {
     }
   }
 
-  function updateCoopLanInfo(info) {
-    if (!els.coopStatusLine) return;
-    if (!info) {
-      els.coopStatusLine.textContent = 'Web Mode • Play Solo or Solo + AI Bots now (run "npm start" locally for Wi-Fi Co-op)';
-      return;
+  function renderRoomSeats(info) {
+    if (!els.roomSeatsGrid) return;
+    const roster = info?.roster || [];
+    const fillBots = !!info?.fillWithBots;
+    let botsRemaining = fillBots ? Math.max(0, Math.min(2, 4 - roster.length)) : 0;
+    const botNames = ['Rifleman Guard (Bot)', 'Steam Engineer (Bot)'];
+    let botCursor = 0;
+
+    els.roomSeatsGrid.innerHTML = '';
+    for (let i = 0; i < 4; i++) {
+      const seat = document.createElement('div');
+      const player = roster[i];
+      if (player) {
+        const clsName = CLASS_DEFS[player.classId]?.shortName || player.classId || 'Crew';
+        seat.className = 'seat-card filled';
+        seat.innerHTML = `
+          <div><b>Seat ${i + 1}: ${player.name}</b></div>
+          <div class="muted-text">${player.role === 'host' ? 'Host' : 'Teammate'} • ${clsName}</div>
+        `;
+      } else if (botsRemaining > 0) {
+        botsRemaining--;
+        seat.className = 'seat-card bot';
+        seat.innerHTML = `
+          <div><b>Seat ${i + 1}: ${botNames[botCursor++ % botNames.length]}</b></div>
+          <div class="muted-text">AI Helper Bot</div>
+        `;
+      } else {
+        seat.className = 'seat-card';
+        seat.innerHTML = `
+          <div><b>Seat ${i + 1}: Open</b></div>
+          <div class="muted-text">Waiting to join...</div>
+        `;
+      }
+      els.roomSeatsGrid.appendChild(seat);
     }
-    if (!netRef || netRef.mode === 'solo') {
-      els.coopStatusLine.textContent = `Solo Mode • Wi-Fi LAN URL for up to 4 players: ${info.url}`;
+  }
+
+  async function refreshHostSeatOffer(seatId, forceNew = false) {
+    activeRtcSeatId = seatId;
+    els.roomSeatTabs?.querySelectorAll('[data-seat]').forEach((btn) => {
+      btn.classList.toggle('active-dbg', Number(btn.dataset.seat) === seatId);
+    });
+    if (!netRef || netRef.transport !== 'rtc') return;
+    if (!forceNew && seatOfferCache.has(seatId)) {
+      currentOfferToken = seatOfferCache.get(seatId);
+    } else {
+      currentOfferToken = (await netRef.createOfflineInvite(seatId)) || '';
+      if (currentOfferToken) seatOfferCache.set(seatId, currentOfferToken);
+    }
+    if (els.roomOfferQr && currentOfferToken) {
+      renderQrToCanvas(els.roomOfferQr, currentOfferToken);
+    }
+  }
+
+  async function handleJoinOfferToken(rawToken) {
+    const token = String(rawToken || '').trim();
+    if (!token || !netRef) return;
+    try {
+      const replyCode = await netRef.joinOfflineOffer(
+        token,
+        els.coopNameInput?.value,
+        lastSaveRef?.selectedClass || 'doctor'
+      );
+      if (replyCode) {
+        currentReplyToken = replyCode;
+        els.roomJoinReplyBox?.classList.remove('hidden');
+        if (els.joinReplyQr) renderQrToCanvas(els.joinReplyQr, replyCode);
+        if (els.joinWaitStatus) {
+          els.joinWaitStatus.textContent = 'Show this Reply QR (or Copy Code) to the Host to connect!';
+        }
+        addToast('Step 2 Reply Ready! Show QR or Send Code to Host.', 'good');
+      }
+    } catch (err) {
+      addToast(err?.message || 'Invalid invite code. Try scanning again.', 'warn');
+    }
+  }
+
+  function updateCoopLanInfo(info) {
+    refreshOfflineBadge();
+    if (els.roomLanUrl && info?.url) {
+      els.roomLanUrl.textContent = `Share URL: ${info.url}`;
+    }
+    if (els.roomJoinLanBox) {
+      els.roomJoinLanBox.classList.toggle('hidden', !info);
+    }
+    if (els.roomJoinRtcBox) {
+      els.roomJoinRtcBox.classList.toggle('hidden', !!info);
     }
   }
 
   function updateCoopLobby(info) {
     const mode = info?.mode || 'solo';
-    els.btnCoopSolo?.classList.toggle('active-dbg', mode === 'solo');
-    els.btnCoopBots?.classList.toggle('active-dbg', mode === 'bots');
+    const transport = info?.transport || netRef?.transport || 'none';
+    const roster = info?.roster || [];
     els.btnCoopHost?.classList.toggle('active-dbg', mode === 'host');
     els.btnCoopJoin?.classList.toggle('active-dbg', mode === 'client');
+    if (els.chkHelperBots) {
+      els.chkHelperBots.checked = mode === 'bots';
+    }
 
-    if (mode === 'solo') {
-      els.btnLaunchRun.disabled = false;
-      els.btnLaunchRun.textContent = 'BOARD THE CINDERLINE';
-      els.coopStatusLine.textContent = info?.lanAvailable === false
-        ? 'Web Mode • Play Solo or Solo + AI Bots now (run "npm start" locally for Wi-Fi Co-op)'
-        : `Solo Mode • Wi-Fi LAN URL: ${info?.lanUrl || window.location.origin}`;
+    if (mode === 'solo' || mode === 'bots') {
+      seatOfferCache.clear();
+      currentOfferToken = '';
+      currentReplyToken = '';
+      lastLanQrText = '';
+      if (els.btnLaunchRun) {
+        els.btnLaunchRun.disabled = false;
+        els.btnLaunchRun.textContent = mode === 'bots' ? 'PLAY SOLO + 2 BOTS' : 'BOARD THE CINDERLINE';
+      }
       return;
     }
 
-    if (mode === 'bots') {
-      els.btnLaunchRun.disabled = false;
-      els.btnLaunchRun.textContent = 'LAUNCH SOLO + 2 AI BOTS';
-      els.coopStatusLine.textContent = 'Solo + AI Bots • Starts with Rifleman Guard & Steam Engineer aboard ([V] to command)';
-      return;
+    if (!els.classScreen.classList.contains('hidden')) {
+      els.modalCoopRoom?.classList.remove('hidden');
     }
 
-    const roster = info.roster || [];
-    const names = roster.map((r) => `${r.name}${r.role === 'host' ? ' (Host)' : ''}`).join(', ');
-    if (mode === 'host') {
-      els.btnLaunchRun.disabled = false;
-      els.btnLaunchRun.textContent = `LAUNCH ${roster.length}P CO-OP RUN`;
-      els.coopStatusLine.textContent = `Hosting (${roster.length}/4) • Share ${info.lanUrl} on same Wi-Fi • Squad: ${names}`;
+    renderRoomSeats(info);
+    const isHostMode = mode === 'host';
+    els.roomHostPanel?.classList.toggle('hidden', !isHostMode);
+    els.roomJoinPanel?.classList.toggle('hidden', isHostMode);
+
+    if (isHostMode) {
+      if (els.roomModalTitle) {
+        els.roomModalTitle.textContent = transport === 'ws' ? 'Wi-Fi Room Ready!' : 'Offline Wi-Fi Room Ready!';
+      }
+      if (els.roomModeSub) {
+        els.roomModeSub.textContent =
+          transport === 'ws'
+            ? 'Local Server Active • Teammates can scan the QR or type the 4-digit Room PIN'
+            : 'No Server Needed! • Pair up to 3 teammates over local Wi-Fi using QR or Copy/Paste';
+      }
+
+      const useLan = transport === 'ws';
+      els.roomLanBox?.classList.toggle('hidden', !useLan);
+      els.roomRtcHostBox?.classList.toggle('hidden', useLan);
+
+      if (useLan) {
+        if (els.roomPinDisplay) els.roomPinDisplay.textContent = info.roomCode || '----';
+        const qrTarget = info.joinUrl || info.lanUrl || window.location.origin;
+        if (els.roomLanUrl) els.roomLanUrl.textContent = qrTarget;
+        if (els.roomLanQr && qrTarget && qrTarget !== lastLanQrText) {
+          lastLanQrText = qrTarget;
+          renderQrToCanvas(els.roomLanQr, qrTarget);
+        }
+      } else {
+        if (!currentOfferToken) {
+          refreshHostSeatOffer(activeRtcSeatId, false);
+        }
+      }
+
+      if (els.chkRoomFillBots) {
+        els.chkRoomFillBots.checked = !!info.fillWithBots;
+      }
+      if (els.btnRoomStart) {
+        els.btnRoomStart.textContent = `START GAME TOGETHER (${roster.length}P)!`;
+      }
+      if (els.btnLaunchRun) {
+        els.btnLaunchRun.disabled = false;
+        els.btnLaunchRun.textContent = `LAUNCH ${roster.length}P CO-OP RUN`;
+      }
     } else {
-      els.btnLaunchRun.disabled = true;
-      els.btnLaunchRun.textContent = 'WAITING FOR HOST TO LAUNCH...';
-      els.coopStatusLine.textContent = `Joined Wi-Fi Squad (${roster.length}/4): ${names}`;
+      if (els.roomModalTitle) els.roomModalTitle.textContent = 'Join a Wi-Fi Room';
+      if (els.roomModeSub) {
+        els.roomModeSub.textContent = info?.lanAvailable
+          ? 'Type the 4-digit Room PIN from Host, or pair Offline via QR / Code'
+          : 'Offline Wi-Fi Pairing • Scan Host QR or paste Step 1 Invite Code';
+      }
+      els.roomJoinLanBox?.classList.toggle('hidden', !info?.lanAvailable);
+      els.roomJoinRtcBox?.classList.toggle('hidden', !!info?.lanAvailable);
+      const joined = (transport === 'ws' && !!info?.roomCode) || (transport === 'rtc' && roster.length > 0);
+      if (joined && els.joinWaitStatus) {
+        els.joinWaitStatus.textContent = info?.roomCode
+          ? `Joined Room ${info.roomCode} (${roster.length}/4)! Waiting for Host to tap Start Game...`
+          : `Connected to Host (${roster.length}/4)! Waiting for Host to tap Start Game...`;
+      }
+      if (els.btnLaunchRun) {
+        els.btnLaunchRun.disabled = true;
+        els.btnLaunchRun.textContent = 'WAITING FOR HOST TO START...';
+      }
     }
   }
 
@@ -825,18 +1040,129 @@ export function createUIManager(callbacks) {
         netRef.updateProfile(els.coopNameInput.value, lastSaveRef?.selectedClass || 'doctor');
       });
     }
-    els.btnCoopSolo?.addEventListener('click', () => {
-      netRef?.setBotMode(false);
+    window.addEventListener('online', refreshOfflineBadge);
+    window.addEventListener('offline', refreshOfflineBadge);
+    refreshOfflineBadge();
+
+    els.chkHelperBots?.addEventListener('change', () => {
+      netRef?.setBotMode(!!els.chkHelperBots.checked);
     });
-    els.btnCoopBots?.addEventListener('click', () => {
-      netRef?.setBotMode(true);
-    });
-    els.btnCoopHost?.addEventListener('click', () => {
-      netRef?.connect(true, els.coopNameInput?.value, lastSaveRef?.selectedClass || 'doctor');
+    els.btnCoopHost?.addEventListener('click', async () => {
+      openCoopRoomModal();
+      await netRef?.hostRoom(els.coopNameInput?.value, lastSaveRef?.selectedClass || 'doctor');
     });
     els.btnCoopJoin?.addEventListener('click', () => {
-      netRef?.connect(false, els.coopNameInput?.value, lastSaveRef?.selectedClass || 'doctor');
+      els.roomJoinReplyBox?.classList.add('hidden');
+      if (els.joinWaitStatus) els.joinWaitStatus.textContent = '';
+      openCoopRoomModal();
+      netRef?.prepareJoinRoom(els.coopNameInput?.value, lastSaveRef?.selectedClass || 'doctor');
     });
+    els.btnLeaveRoom?.addEventListener('click', () => {
+      netRef?.disconnect();
+      closeAllModals(getState());
+    });
+    els.chkRoomFillBots?.addEventListener('change', () => {
+      netRef?.setFillWithBots(!!els.chkRoomFillBots.checked);
+    });
+    els.btnRoomStart?.addEventListener('click', () => {
+      sound.ensureInit();
+      closeAllModals(getState());
+      callbacks.onStartRun();
+    });
+    els.btnJoinPin?.addEventListener('click', () => {
+      const pin = els.joinPinInput?.value?.trim();
+      if (!pin) {
+        addToast('Enter the 4-digit Room PIN from the Host.', 'warn');
+        return;
+      }
+      netRef?.joinPinRoom(pin, els.coopNameInput?.value, lastSaveRef?.selectedClass || 'doctor');
+    });
+
+    els.roomSeatTabs?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-seat]');
+      if (!btn) return;
+      const seatId = parseInt(btn.dataset.seat, 10);
+      if (seatId >= 2 && seatId <= 4) {
+        refreshHostSeatOffer(seatId, false);
+      }
+    });
+    els.btnRegenOffer?.addEventListener('click', () => refreshHostSeatOffer(activeRtcSeatId, true));
+    els.btnCopyOffer?.addEventListener('click', async () => {
+      if (!currentOfferToken) return;
+      try {
+        await navigator.clipboard?.writeText(currentOfferToken);
+        addToast(`Copied Step 1 Invite Code for Seat ${activeRtcSeatId}!`, 'good');
+      } catch {
+        addToast('Copy blocked — use the QR code above or allow clipboard access.', 'warn');
+      }
+    });
+    els.btnHostAcceptReply?.addEventListener('click', async () => {
+      const raw = els.hostReplyInput?.value?.trim();
+      if (!raw) {
+        addToast('Paste the Reply Code from your teammate first.', 'warn');
+        return;
+      }
+      try {
+        await netRef?.acceptOfflineReply(activeRtcSeatId, raw);
+        if (els.hostReplyInput) els.hostReplyInput.value = '';
+        addToast(`Accepted Seat ${activeRtcSeatId} Reply! Connecting...`, 'good');
+      } catch (err) {
+        addToast(err?.message || 'Invalid reply code.', 'warn');
+      }
+    });
+
+    els.btnJoinPasteOffer?.addEventListener('click', () => {
+      handleJoinOfferToken(els.joinOfferInput?.value);
+    });
+    els.btnCopyReply?.addEventListener('click', async () => {
+      if (!currentReplyToken) return;
+      try {
+        await navigator.clipboard?.writeText(currentReplyToken);
+        addToast('Copied Reply Code! Paste or send it to the Host.', 'good');
+      } catch {
+        addToast('Show the Reply QR above directly to the Host camera.', 'warn');
+      }
+    });
+
+    els.btnHostScanReply?.addEventListener('click', () => {
+      els.qrScannerBox?.classList.remove('hidden');
+      startQrScanner(
+        els.qrVideo,
+        els.qrScanCanvas,
+        async (code) => {
+          stopScannerUI();
+          if (els.hostReplyInput) els.hostReplyInput.value = code;
+          try {
+            await netRef?.acceptOfflineReply(activeRtcSeatId, code);
+            addToast(`Scanned Seat ${activeRtcSeatId} Reply! Connecting...`, 'good');
+          } catch (err) {
+            addToast(err?.message || 'Scanned invalid reply code.', 'warn');
+          }
+        },
+        (err) => {
+          stopScannerUI();
+          addToast(err?.message || 'Camera unavailable — use Copy/Paste code instead.', 'warn');
+        }
+      );
+    });
+
+    els.btnJoinScanOffer?.addEventListener('click', () => {
+      els.qrScannerBox?.classList.remove('hidden');
+      startQrScanner(
+        els.qrVideo,
+        els.qrScanCanvas,
+        async (code) => {
+          stopScannerUI();
+          if (els.joinOfferInput) els.joinOfferInput.value = code;
+          await handleJoinOfferToken(code);
+        },
+        (err) => {
+          stopScannerUI();
+          addToast(err?.message || 'Camera unavailable — use Copy/Paste code instead.', 'warn');
+        }
+      );
+    });
+    els.btnStopScan?.addEventListener('click', stopScannerUI);
 
     els.btnLaunchRun.addEventListener('click', () => {
       sound.ensureInit();

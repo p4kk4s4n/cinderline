@@ -471,6 +471,15 @@ export function createPlayerController(scene, camera, domElement, matLib, trainS
       if (spawned && player.carriedItem.durability) {
         spawned.durability = Math.min(spawned.maxDurability, player.carriedItem.durability);
       }
+      if (spawned && state.net?.isMultiplayer) {
+        state.net.syncWorldEvent('item_welded', {
+          defId: spawned.defId,
+          lx: placement.lx,
+          ly: placement.ly,
+          lz: placement.lz,
+          rotY: placement.rotY,
+        });
+      }
       player.carriedItem = null;
       syncCarryVisual();
       state.notify(`Welded ${spawned.def.name} onto the train!`, 'good');

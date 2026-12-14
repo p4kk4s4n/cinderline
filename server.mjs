@@ -40,7 +40,6 @@ function getLanIPv4() {
   return preferred ? preferred.address : '127.0.0.1';
 }
 
-// Minimal RFC 6455 WebSocket frame encoder/decoder (zero external deps)
 function encodeWsText(str) {
   const payload = Buffer.from(str, 'utf8');
   const len = payload.length;
@@ -72,148 +71,199 @@ function sendWs(client, obj) {
   }
 }
 
-// Lobby state (supports 1..4 players; first host owns authoritative simulation)
+// 4-Digit Room PIN Registry (1..4 players per room)
 let nextClientId = 1;
-const clients = new Map(); // id -> { id, socket, role, name, classId, ready, closed, buffer }
-let hostId = null;
-let activeRunSeed = null;
+const rooms = new Map(); // roomCode -> { code, hostId, activeRunSeed, clients: Map<id, client> }
 
-function broadcast(obj, exceptId = null) {
-  for (const [id, c] of clients.entries()) {
-    if (id !== exceptId) sendWs(c, obj);
+function generateRoomPin() {
+  for (let i = 0; i < 40; i++) {
+    const pin = String(1000 + Math.floor(Math.random() * 9000));
+    if (!rooms.has(pin)) return pin;
   }
+  return String(Date.now()).slice(-4);
 }
 
-function getRoster() {
-  return Array.from(clients.values()).map((c) => ({
+function getRoomRoster(room) {
+  return Array.from(room.clients.values()).map((c) => ({
     id: c.id,
-    role: c.id === hostId ? 'host' : 'client',
+    role: c.id === room.hostId ? 'host' : 'client',
     name: c.name,
     classId: c.classId,
   }));
 }
 
-function broadcastLobby() {
-  broadcast({
+function broadcastRoom(room, obj, exceptId = null) {
+  for (const [id, c] of room.clients.entries()) {
+    if (id !== exceptId) sendWs(c, obj);
+  }
+}
+
+function broadcastRoomLobby(room) {
+  const lanIp = getLanIPv4();
+  broadcastRoom(room, {
     type: 'lobby_update',
-    hostId,
+    roomCode: room.code,
+    joinUrl: `http://${lanIp}:${PORT}/?room=${room.code}`,
+    hostId: room.hostId,
     maxPlayers: MAX_PLAYERS,
-    inGame: activeRunSeed !== null,
-    runSeed: activeRunSeed,
-    roster: getRoster(),
+    inGame: room.activeRunSeed !== null,
+    runSeed: room.activeRunSeed,
+    roster: getRoomRoster(room),
   });
+}
+
+function leaveCurrentRoom(client) {
+  if (!client.roomCode) return;
+  const room = rooms.get(client.roomCode);
+  client.roomCode = null;
+  if (!room) return;
+  room.clients.delete(client.id);
+  if (room.clients.size === 0) {
+    rooms.delete(room.code);
+    return;
+  }
+  if (room.hostId === client.id) {
+    const next = room.clients.keys().next();
+    room.hostId = next.done ? null : next.value;
+    if (room.hostId === null) room.activeRunSeed = null;
+  }
+  broadcastRoom(room, { type: 'player_left', playerId: client.id });
+  broadcastRoomLobby(room);
 }
 
 function handleMessage(client, msg) {
   if (!msg || typeof msg.type !== 'string') return;
 
   if (msg.type === 'hello') {
+    leaveCurrentRoom(client);
     client.name = String(msg.name || `Player ${client.id}`).slice(0, 18);
     client.classId = String(msg.classId || 'doctor');
-    if (msg.wantHost && (hostId === null || hostId === client.id)) {
-      hostId = client.id;
-    } else if (hostId === null) {
-      hostId = client.id;
+
+    let room = null;
+    const requestedPin = msg.roomCode ? String(msg.roomCode).trim() : '';
+
+    if (msg.wantHost) {
+      const code = requestedPin && !rooms.has(requestedPin) ? requestedPin : generateRoomPin();
+      room = { code, hostId: client.id, activeRunSeed: null, clients: new Map() };
+      rooms.set(code, room);
+    } else if (requestedPin) {
+      room = rooms.get(requestedPin);
+      if (!room) {
+        sendWs(client, { type: 'error', message: `Room PIN ${requestedPin} not found.` });
+        return;
+      }
+    } else {
+      // Auto-join first available room with open seats
+      for (const r of rooms.values()) {
+        if (r.clients.size < MAX_PLAYERS) {
+          room = r;
+          break;
+        }
+      }
+      if (!room) {
+        sendWs(client, { type: 'error', message: 'No open Wi-Fi rooms found. Ask a friend to Host Room first!' });
+        return;
+      }
     }
+
+    if (room.clients.size >= MAX_PLAYERS) {
+      sendWs(client, { type: 'error', message: `Room ${room.code} is full (4/4 players).` });
+      return;
+    }
+
+    room.clients.set(client.id, client);
+    client.roomCode = room.code;
+    const lanIp = getLanIPv4();
+
     sendWs(client, {
       type: 'welcome',
       playerId: client.id,
-      isHost: client.id === hostId,
-      hostId,
+      roomCode: room.code,
+      joinUrl: `http://${lanIp}:${PORT}/?room=${room.code}`,
+      isHost: client.id === room.hostId,
+      hostId: room.hostId,
       maxPlayers: MAX_PLAYERS,
-      inGame: activeRunSeed !== null,
-      runSeed: activeRunSeed,
-      roster: getRoster(),
+      inGame: room.activeRunSeed !== null,
+      runSeed: room.activeRunSeed,
+      roster: getRoomRoster(room),
     });
-    broadcastLobby();
+    broadcastRoomLobby(room);
     return;
   }
+
+  const room = client.roomCode ? rooms.get(client.roomCode) : null;
+  if (!room) return;
 
   if (msg.type === 'update_profile') {
     if (msg.name) client.name = String(msg.name).slice(0, 18);
     if (msg.classId) client.classId = String(msg.classId);
-    broadcastLobby();
+    broadcastRoomLobby(room);
     return;
   }
 
-  if (msg.type === 'start_run' && client.id === hostId) {
-    activeRunSeed = Number(msg.runSeed) || (Date.now() & 0x7fffffff);
-    broadcast({
+  if (msg.type === 'start_run' && client.id === room.hostId) {
+    room.activeRunSeed = Number(msg.runSeed) || (Date.now() & 0x7fffffff);
+    broadcastRoom(room, {
       type: 'run_started',
-      runSeed: activeRunSeed,
-      hostId,
-      roster: getRoster(),
+      runSeed: room.activeRunSeed,
+      hostId: room.hostId,
+      roster: getRoomRoster(room),
+      fillWithBots: !!msg.fillWithBots,
     });
     return;
   }
 
-  if (msg.type === 'end_run' && client.id === hostId) {
-    activeRunSeed = null;
-    broadcast({ type: 'run_ended', victory: !!msg.victory }, client.id);
-    broadcastLobby();
+  if (msg.type === 'end_run' && client.id === room.hostId) {
+    room.activeRunSeed = null;
+    broadcastRoom(room, { type: 'run_ended', victory: !!msg.victory }, client.id);
+    broadcastRoomLobby(room);
     return;
   }
 
-  // Relay host snapshots to all clients
-  if (msg.type === 'host_snapshot' && client.id === hostId) {
-    broadcast(msg, client.id);
+  if (msg.type === 'host_snapshot' && client.id === room.hostId) {
+    broadcastRoom(room, msg, client.id);
     return;
   }
 
-  // Relay player state (pos/yaw/hp/cash/class/item) to all other players
   if (msg.type === 'player_state') {
     msg.playerId = client.id;
-    broadcast(msg, client.id);
+    broadcastRoom(room, msg, client.id);
     return;
   }
 
-  // Relay client action to host (or host event to all)
   if (msg.type === 'client_action') {
     msg.playerId = client.id;
-    if (hostId && clients.has(hostId) && client.id !== hostId) {
-      sendWs(clients.get(hostId), msg);
+    if (room.hostId && room.clients.has(room.hostId) && client.id !== room.hostId) {
+      sendWs(room.clients.get(room.hostId), msg);
     }
     return;
   }
 
-  if (msg.type === 'host_event' && client.id === hostId) {
-    if (msg.targetId && clients.has(msg.targetId)) {
-      sendWs(clients.get(msg.targetId), msg);
+  if (msg.type === 'host_event' && client.id === room.hostId) {
+    if (msg.targetId && room.clients.has(msg.targetId)) {
+      sendWs(room.clients.get(msg.targetId), msg);
     } else {
-      broadcast(msg, client.id);
+      broadcastRoom(room, msg, client.id);
     }
   }
 }
 
 function attachWsClient(socket) {
-  if (clients.size >= MAX_PLAYERS) {
-    socket.write(encodeWsText(JSON.stringify({ type: 'error', message: 'Lobby is full (4/4 players).' })));
-    socket.end();
-    return;
-  }
-
   const id = nextClientId++;
   const client = {
     id,
     socket,
+    roomCode: null,
     name: `Engineer ${id}`,
     classId: 'doctor',
     closed: false,
     buffer: Buffer.alloc(0),
   };
-  clients.set(id, client);
 
   const cleanup = () => {
     if (client.closed) return;
     client.closed = true;
-    clients.delete(id);
-    if (hostId === id) {
-      const next = clients.keys().next();
-      hostId = next.done ? null : next.value;
-      if (hostId === null) activeRunSeed = null;
-    }
-    broadcast({ type: 'player_left', playerId: id });
-    broadcastLobby();
+    leaveCurrentRoom(client);
   };
 
   socket.on('data', (chunk) => {
@@ -249,9 +299,7 @@ function attachWsClient(socket) {
         return;
       }
       if (opcode === 0x9) {
-        // Ping -> Pong
-        const pong = Buffer.from([0x8a, 0x00]);
-        socket.write(pong);
+        socket.write(Buffer.from([0x8a, 0x00]));
         continue;
       }
       if (opcode !== 0x1 && opcode !== 0x2) continue;
@@ -285,13 +333,18 @@ const server = http.createServer((req, res) => {
 
   if (urlPath === '/api/lan-info') {
     const ip = getLanIPv4();
+    const openRooms = Array.from(rooms.values()).map((r) => ({
+      code: r.code,
+      players: r.clients.size,
+      maxPlayers: MAX_PLAYERS,
+      inGame: r.activeRunSeed !== null,
+    }));
     const body = JSON.stringify({
       ip,
       port: PORT,
       url: `http://${ip}:${PORT}`,
-      players: clients.size,
+      rooms: openRooms,
       maxPlayers: MAX_PLAYERS,
-      inGame: activeRunSeed !== null,
     });
     res.writeHead(200, {
       'Content-Type': 'application/json; charset=utf-8',
@@ -353,7 +406,7 @@ server.on('upgrade', (req, socket) => {
 
 server.listen(PORT, '0.0.0.0', () => {
   const ip = getLanIPv4();
-  console.log(`Cinderline 4-Player Wi-Fi Server running!`);
+  console.log(`Cinderline 4-Player Offline Wi-Fi Server running!`);
   console.log(`  Local:   http://localhost:${PORT}/`);
   console.log(`  Wi-Fi:   http://${ip}:${PORT}/`);
 });

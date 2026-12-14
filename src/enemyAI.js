@@ -38,50 +38,52 @@ export function createEnemyManager(scene, matLib, itemMgr, trainSys, playerCtrl,
     const limbs = [];
 
     if (isStalker) {
-      // Quadrupedal mechanical hound
-      bodyMesh = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.48, 1.35), mats.ironDark);
-      bodyMesh.position.set(0, 0.75, 0);
+      // Sculpted quadrupedal mechanical hound
+      bodyMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.85, 6, 14), mats.ironDark);
+      bodyMesh.rotation.x = Math.PI / 2;
+      bodyMesh.position.set(0, 0.78, 0);
       g.add(bodyMesh);
 
-      headMesh = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.36, 0.5), mats.brassTarnished);
+      headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.26, 14, 12), mats.brassTarnished);
+      headMesh.scale.set(0.85, 0.8, 1.25);
       headMesh.position.set(0, 0.96, -0.82);
       g.add(headMesh);
 
       for (const [lx, lz] of [
-        [-0.28, -0.45],
-        [0.28, -0.45],
-        [-0.28, 0.45],
-        [0.28, 0.45],
+        [-0.26, -0.45],
+        [0.26, -0.45],
+        [-0.26, 0.45],
+        [0.26, 0.45],
       ]) {
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.62, 0.14), mats.ironRiveted);
+        const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.48, 4, 8), mats.ironRiveted);
         leg.position.set(lx, 0.34, lz);
         g.add(leg);
         limbs.push(leg);
       }
     } else {
-      // Bipedal silhouettes (Ghoul, Marauder, Juggernaut)
-      bodyMesh = new THREE.Mesh(new THREE.BoxGeometry(0.68 * s, 0.92 * s, 0.42 * s), torsoMat);
+      // Sculpted bipedal silhouettes (Ghoul, Marauder, Juggernaut)
+      bodyMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.32 * s, 0.46 * s, 6, 14), torsoMat);
       bodyMesh.position.set(0, 1.05 * s, 0);
       g.add(bodyMesh);
 
       headMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(0.38 * s, 0.4 * s, 0.38 * s),
+        new THREE.SphereGeometry(0.22 * s, 16, 14),
         isMarauder ? mats.brassBright : isJug ? mats.ironRiveted : torsoMat
       );
       headMesh.position.set(0, 1.72 * s, 0);
       g.add(headMesh);
 
       for (const side of [-1, 1]) {
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.22 * s, 0.65 * s, 0.24 * s), mats.ironDark);
-        leg.position.set(side * 0.18 * s, 0.35 * s, 0);
+        const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.1 * s, 0.45 * s, 4, 10), mats.ironDark);
+        leg.position.set(side * 0.17 * s, 0.35 * s, 0);
         g.add(leg);
         limbs.push(leg);
 
-        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.18 * s, 0.68 * s, 0.18 * s), torsoMat);
-        arm.position.set(side * 0.46 * s, 1.08 * s, isMarauder ? -0.2 : 0);
+        const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.085 * s, 0.44 * s, 4, 10), torsoMat);
+        arm.position.set(side * 0.42 * s, 1.08 * s, isMarauder ? -0.18 : 0);
         if (isMarauder && side === 1) {
           arm.rotation.x = Math.PI / 2.2;
-          const rifle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.95, 6), mats.ironDark);
+          const rifle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.95, 10), mats.ironDark);
           rifle.position.set(0, -0.45, -0.15);
           arm.add(rifle);
         }
@@ -90,7 +92,7 @@ export function createEnemyManager(scene, matLib, itemMgr, trainSys, playerCtrl,
       }
 
       if (isJug) {
-        const boilerPack = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.9, 10), mats.emberCoal);
+        const boilerPack = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.9, 16), mats.emberCoal);
         boilerPack.position.set(0, 1.3 * s, 0.32 * s);
         g.add(boilerPack);
       }

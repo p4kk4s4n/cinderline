@@ -13,39 +13,40 @@ export function createCrewManager(scene, matLib, trainSys, itemMgr, playerCtrl) 
     const isEng = role === 'engineer';
     const coatMat = isEng ? mats.brassTarnished : mats.brickVictorian;
 
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.9, 0.38), coatMat);
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.44, 6, 14), coatMat);
     torso.position.y = 1.05;
     g.add(torso);
 
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.36, 0.35), mats.timberLight);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 16, 14), mats.timberLight);
     head.position.y = 1.7;
     g.add(head);
 
     // Goggles / Garrison Helmet
     const hat = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.24, 0.27, 0.2, 10),
+      new THREE.CylinderGeometry(0.24, 0.28, 0.2, 18),
       isEng ? mats.brassBright : mats.ironRiveted
     );
     hat.position.y = 1.9;
     g.add(hat);
 
-    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.1, 0.08), mats.aetherGlow);
+    const visor = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.18, 4, 8), mats.aetherGlow);
+    visor.rotation.z = Math.PI / 2;
     visor.position.set(0, 1.72, -0.18);
     g.add(visor);
 
     const limbs = [];
     for (const side of [-1, 1]) {
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.62, 0.22), mats.ironDark);
+      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.42, 6, 10), mats.ironDark);
       leg.position.set(side * 0.16, 0.32, 0);
       g.add(leg);
       limbs.push(leg);
 
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.62, 0.16), coatMat);
-      arm.position.set(side * 0.4, 1.08, side === 1 ? -0.16 : 0);
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.4, 6, 10), coatMat);
+      arm.position.set(side * 0.38, 1.08, side === 1 ? -0.16 : 0);
       if (side === 1) {
         arm.rotation.x = Math.PI / 2.3;
         const gun = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.03, 0.035, isEng ? 0.52 : 0.88, 8),
+          new THREE.CylinderGeometry(0.03, 0.035, isEng ? 0.52 : 0.88, 12),
           mats.ironDark
         );
         gun.position.set(0, -0.4, -0.05);

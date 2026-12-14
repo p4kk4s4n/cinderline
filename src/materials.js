@@ -22,40 +22,47 @@ function configureTex(canvas, repeatX = 1, repeatY = 1, srgb = true) {
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(repeatX, repeatY);
   if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = 8;
   return tex;
 }
 
 function createIronRivetedTextures() {
-  const { canvas, ctx, size } = makeCanvas(256);
-  const { canvas: bumpC, ctx: bCtx } = makeCanvas(256);
+  const { canvas, ctx, size } = makeCanvas(512);
+  const { canvas: bumpC, ctx: bCtx } = makeCanvas(512);
   const rand = makeSeededRand(101);
 
-  ctx.fillStyle = '#25272b';
+  const baseGrad = ctx.createLinearGradient(0, 0, size, size);
+  baseGrad.addColorStop(0, '#2a2c31');
+  baseGrad.addColorStop(0.5, '#222429');
+  baseGrad.addColorStop(1, '#282a2f');
+  ctx.fillStyle = baseGrad;
   ctx.fillRect(0, 0, size, size);
-  bCtx.fillStyle = '#707070';
+  bCtx.fillStyle = '#787878';
   bCtx.fillRect(0, 0, size, size);
 
-  // Soot & brushed metal mottling
-  for (let i = 0; i < 650; i++) {
+  // Soft radial soot & brushed steel patina
+  for (let i = 0; i < 180; i++) {
     const x = rand() * size;
     const y = rand() * size;
-    const w = 6 + rand() * 24;
-    const h = 2 + rand() * 8;
-    const v = 28 + Math.floor(rand() * 24);
-    ctx.fillStyle = `rgba(${v},${v + 2},${v + 5},0.35)`;
-    ctx.fillRect(x, y, w, h);
-    const bv = 100 + Math.floor(rand() * 40);
-    bCtx.fillStyle = `rgba(${bv},${bv},${bv},0.25)`;
-    bCtx.fillRect(x, y, w, h);
+    const r = 12 + rand() * 44;
+    const v = 32 + Math.floor(rand() * 24);
+    const g = ctx.createRadialGradient(x, y, 1, x, y, r);
+    g.addColorStop(0, `rgba(${v},${v + 2},${v + 5},0.22)`);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
   }
 
-  // Panel seams
-  ctx.strokeStyle = '#141518';
+  // Soft beveled panel seams
+  ctx.strokeStyle = 'rgba(16, 17, 20, 0.72)';
   ctx.lineWidth = 4;
-  bCtx.strokeStyle = '#202020';
-  bCtx.lineWidth = 4;
-  for (const pos of [0, 128]) {
+  bCtx.strokeStyle = '#323232';
+  bCtx.lineWidth = 5;
+  for (const pos of [0, 256]) {
     ctx.beginPath();
     ctx.moveTo(pos, 0);
     ctx.lineTo(pos, size);
@@ -71,36 +78,34 @@ function createIronRivetedTextures() {
     bCtx.stroke();
   }
 
-  // Embossed rivets along edges
   const drawRivet = (rx, ry) => {
-    ctx.fillStyle = '#121316';
+    const rg = ctx.createRadialGradient(rx - 2, ry - 2, 1, rx, ry, 7);
+    rg.addColorStop(0, '#787f8a');
+    rg.addColorStop(0.6, '#434850');
+    rg.addColorStop(1, '#141518');
+    ctx.fillStyle = rg;
     ctx.beginPath();
-    ctx.arc(rx + 1, ry + 1, 4.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#484c54';
-    ctx.beginPath();
-    ctx.arc(rx, ry, 3.6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#6c727c';
-    ctx.beginPath();
-    ctx.arc(rx - 1, ry - 1, 1.4, 0, Math.PI * 2);
+    ctx.arc(rx, ry, 7, 0, Math.PI * 2);
     ctx.fill();
 
-    bCtx.fillStyle = '#ececec';
+    const bg = bCtx.createRadialGradient(rx, ry, 1, rx, ry, 7);
+    bg.addColorStop(0, '#ffffff');
+    bg.addColorStop(1, '#585858');
+    bCtx.fillStyle = bg;
     bCtx.beginPath();
-    bCtx.arc(rx, ry, 3.8, 0, Math.PI * 2);
+    bCtx.arc(rx, ry, 7, 0, Math.PI * 2);
     bCtx.fill();
   };
 
-  for (let i = 16; i < size; i += 24) {
-    drawRivet(i, 10);
-    drawRivet(i, 118);
-    drawRivet(i, 138);
-    drawRivet(i, 246);
-    drawRivet(10, i);
-    drawRivet(118, i);
-    drawRivet(138, i);
-    drawRivet(246, i);
+  for (let i = 28; i < size; i += 48) {
+    drawRivet(i, 18);
+    drawRivet(i, 238);
+    drawRivet(i, 274);
+    drawRivet(i, 494);
+    drawRivet(18, i);
+    drawRivet(238, i);
+    drawRivet(274, i);
+    drawRivet(494, i);
   }
 
   return {
@@ -110,42 +115,38 @@ function createIronRivetedTextures() {
 }
 
 function createBrassTarnishedTextures() {
-  const { canvas, ctx, size } = makeCanvas(256);
-  const { canvas: bumpC, ctx: bCtx } = makeCanvas(256);
+  const { canvas, ctx, size } = makeCanvas(512);
+  const { canvas: bumpC, ctx: bCtx } = makeCanvas(512);
   const rand = makeSeededRand(202);
 
-  ctx.fillStyle = '#9c7834';
+  const grad = ctx.createLinearGradient(0, 0, size, size);
+  grad.addColorStop(0, '#b88d3f');
+  grad.addColorStop(0.5, '#a47d34');
+  grad.addColorStop(1, '#c29747');
+  ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
   bCtx.fillStyle = '#888888';
   bCtx.fillRect(0, 0, size, size);
 
-  for (let i = 0; i < 420; i++) {
+  for (let i = 0; i < 650; i++) {
     const y = rand() * size;
-    const alpha = 0.08 + rand() * 0.16;
-    ctx.fillStyle = rand() > 0.4 ? `rgba(218,176,84,${alpha})` : `rgba(68,52,24,${alpha})`;
-    ctx.fillRect(0, y, size, 1 + rand() * 2);
+    const alpha = 0.05 + rand() * 0.1;
+    ctx.fillStyle = rand() > 0.4 ? `rgba(242,202,110,${alpha})` : `rgba(82,60,24,${alpha})`;
+    ctx.fillRect(0, y, size, 1.5 + rand() * 2.5);
   }
 
-  // Tarnish & verdigris crevices
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 55; i++) {
     const x = rand() * size;
     const y = rand() * size;
-    const r = 6 + rand() * 18;
-    const g = ctx.createRadialGradient(x, y, 1, x, y, r);
-    g.addColorStop(0, rand() > 0.75 ? 'rgba(54,84,68,0.28)' : 'rgba(58,42,18,0.32)');
+    const r = 12 + rand() * 34;
+    const g = ctx.createRadialGradient(x, y, 2, x, y, r);
+    g.addColorStop(0, rand() > 0.78 ? 'rgba(64,98,80,0.22)' : 'rgba(72,50,20,0.24)');
     g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
   }
-
-  ctx.strokeStyle = 'rgba(50,36,14,0.6)';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(2, 2, size - 4, size - 4);
-  bCtx.strokeStyle = '#303030';
-  bCtx.lineWidth = 3;
-  bCtx.strokeRect(2, 2, size - 4, size - 4);
 
   return {
     map: configureTex(canvas, 1, 1, true),
@@ -154,43 +155,46 @@ function createBrassTarnishedTextures() {
 }
 
 function createTimberCharredTextures() {
-  const { canvas, ctx, size } = makeCanvas(256);
-  const { canvas: bumpC, ctx: bCtx } = makeCanvas(256);
+  const { canvas, ctx, size } = makeCanvas(512);
+  const { canvas: bumpC, ctx: bCtx } = makeCanvas(512);
   const rand = makeSeededRand(303);
 
-  ctx.fillStyle = '#473122';
+  ctx.fillStyle = '#4f3827';
   ctx.fillRect(0, 0, size, size);
   bCtx.fillStyle = '#808080';
   bCtx.fillRect(0, 0, size, size);
 
-  const plankW = 32;
+  const plankW = 64;
   for (let px = 0; px < size; px += plankW) {
-    const tone = Math.floor(rand() * 18) - 9;
-    ctx.fillStyle = `rgb(${72 + tone},${50 + tone},${35 + tone})`;
-    ctx.fillRect(px + 1, 0, plankW - 2, size);
+    const tone = Math.floor(rand() * 16) - 8;
+    const pg = ctx.createLinearGradient(px, 0, px + plankW, 0);
+    pg.addColorStop(0, `rgb(${70 + tone},${49 + tone},${34 + tone})`);
+    pg.addColorStop(0.5, `rgb(${84 + tone},${60 + tone},${42 + tone})`);
+    pg.addColorStop(1, `rgb(${68 + tone},${47 + tone},${33 + tone})`);
+    ctx.fillStyle = pg;
+    ctx.fillRect(px + 2, 0, plankW - 4, size);
 
-    // Wood grain
+    // Smooth curved Bezier wood grain
     for (let g = 0; g < 18; g++) {
-      const gx = px + 3 + rand() * (plankW - 6);
-      ctx.strokeStyle = rand() > 0.5 ? 'rgba(28,18,12,0.45)' : 'rgba(98,70,48,0.28)';
-      ctx.lineWidth = 1 + rand();
+      const gx = px + 6 + rand() * (plankW - 12);
+      const ctrl = gx + (rand() - 0.5) * 14;
+      ctx.strokeStyle = rand() > 0.5 ? 'rgba(34,22,14,0.32)' : 'rgba(116,84,58,0.24)';
+      ctx.lineWidth = 1.5 + rand() * 1.5;
       ctx.beginPath();
       ctx.moveTo(gx, 0);
-      ctx.lineTo(gx + (rand() - 0.5) * 4, size);
+      ctx.quadraticCurveTo(ctrl, size * 0.5, gx + (rand() - 0.5) * 6, size);
       ctx.stroke();
     }
 
-    // Plank seam
-    ctx.fillStyle = '#1b120c';
-    ctx.fillRect(px, 0, 2, size);
-    bCtx.fillStyle = '#242424';
-    bCtx.fillRect(px, 0, 2, size);
+    ctx.fillStyle = 'rgba(26, 17, 12, 0.72)';
+    ctx.fillRect(px, 0, 3, size);
+    bCtx.fillStyle = '#383838';
+    bCtx.fillRect(px, 0, 3, size);
 
-    // Nail heads
-    for (const ny of [22, 128, 234]) {
-      ctx.fillStyle = '#18191c';
+    for (const ny of [44, 256, 468]) {
+      ctx.fillStyle = '#222327';
       ctx.beginPath();
-      ctx.arc(px + plankW * 0.5, ny, 2.2, 0, Math.PI * 2);
+      ctx.arc(px + plankW * 0.5, ny, 3.6, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -251,47 +255,62 @@ function createEmberCoalTextures() {
 }
 
 function createAshGroundTextures() {
-  const { canvas, ctx, size } = makeCanvas(256);
-  const { canvas: bumpC, ctx: bCtx } = makeCanvas(256);
+  const { canvas, ctx, size } = makeCanvas(512);
+  const { canvas: bumpC, ctx: bCtx } = makeCanvas(512);
   const rand = makeSeededRand(505);
 
-  ctx.fillStyle = '#363433';
+  ctx.fillStyle = '#403b37';
   ctx.fillRect(0, 0, size, size);
   bCtx.fillStyle = '#7c7c7c';
   bCtx.fillRect(0, 0, size, size);
 
-  for (let i = 0; i < 1200; i++) {
+  for (let i = 0; i < 420; i++) {
     const x = rand() * size;
     const y = rand() * size;
-    const r = 1 + rand() * 5;
-    const v = 36 + Math.floor(rand() * 36);
-    ctx.fillStyle = `rgba(${v + 4},${v + 1},${v},0.45)`;
-    ctx.fillRect(x, y, r, r);
-    const bv = 70 + Math.floor(rand() * 90);
-    bCtx.fillStyle = `rgba(${bv},${bv},${bv},0.35)`;
-    bCtx.fillRect(x, y, r, r);
-  }
-
-  // Cinder fissures
-  ctx.strokeStyle = 'rgba(20,18,17,0.5)';
-  ctx.lineWidth = 1.5;
-  for (let i = 0; i < 24; i++) {
-    let x = rand() * size;
-    let y = rand() * size;
+    const r = 6 + rand() * 26;
+    const v = 46 + Math.floor(rand() * 34);
+    const g = ctx.createRadialGradient(x, y, 1, x, y, r);
+    g.addColorStop(0, `rgba(${v + 6},${v + 2},${v - 2},0.28)`);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.moveTo(x, y);
-    for (let s = 0; s < 4; s++) {
-      x += (rand() - 0.5) * 50;
-      y += (rand() - 0.5) * 50;
-      ctx.lineTo(x, y);
-    }
-    ctx.stroke();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    const bv = 80 + Math.floor(rand() * 75);
+    const bg = bCtx.createRadialGradient(x, y, 1, x, y, r);
+    bg.addColorStop(0, `rgba(${bv},${bv},${bv},0.25)`);
+    bg.addColorStop(1, 'rgba(124,124,124,0)');
+    bCtx.fillStyle = bg;
+    bCtx.beginPath();
+    bCtx.arc(x, y, r, 0, Math.PI * 2);
+    bCtx.fill();
   }
 
   return {
-    map: configureTex(canvas, 12, 12, true),
-    bumpMap: configureTex(bumpC, 12, 12, false),
+    map: configureTex(canvas, 10, 10, true),
+    bumpMap: configureTex(bumpC, 10, 10, false),
   };
+}
+
+export function createSculptedBoulderGeo() {
+  const geo = new THREE.IcosahedronGeometry(1.05, 2);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const vx = pos.getX(i);
+    const vy = pos.getY(i);
+    const vz = pos.getZ(i);
+    const n = 1 + 0.14 * Math.sin(vx * 3.1 + vy * 2.4) * Math.cos(vz * 3.3);
+    pos.setXYZ(i, vx * n, vy * n * 0.82, vz * n);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+export function createSmoothHillGeo() {
+  const geo = new THREE.SphereGeometry(1, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.55);
+  geo.computeVertexNormals();
+  return geo;
 }
 
 function createBallastTextures() {

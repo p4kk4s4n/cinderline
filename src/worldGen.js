@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ORE_NODE_DEFS, OUTPOST_INTERVAL, TRACK_LENGTH, toSceneZ } from './config.js';
+import { createSculptedBoulderGeo, createSmoothHillGeo } from './materials.js';
 import { sound } from './audio.js';
 
 function mulberry32(seed) {
@@ -36,9 +37,10 @@ export function createWorldManager(scene, matLib, itemMgr) {
   const groundGeo = new THREE.PlaneGeometry(180, CHUNK_LEN);
   groundGeo.rotateX(-Math.PI / 2);
   const tieGeo = new THREE.BoxGeometry(3.2, 0.12, 0.24);
-  const poleGeo = new THREE.CylinderGeometry(0.11, 0.14, 7.5, 6);
+  const poleGeo = new THREE.CylinderGeometry(0.11, 0.14, 7.5, 10);
   const crossArmGeo = new THREE.BoxGeometry(1.6, 0.12, 0.12);
-  const rockBaseGeo = new THREE.DodecahedronGeometry(1.05, 0);
+  const rockBaseGeo = createSculptedBoulderGeo();
+  const smoothHillGeo = createSmoothHillGeo();
   const oreShardGeo = new THREE.OctahedronGeometry(0.32, 0);
 
   function generateWorldPlan(seed) {
@@ -780,7 +782,24 @@ export function createWorldManager(scene, matLib, itemMgr) {
     sound.playSmelt();
     state.combat?.spawnSparkBurst(data.x, data.y + 0.55, data.dist, 0xffcc48, 8, state);
     state.notify(`Looted ${data.label} (${spawnedNames.length} items)!`, 'good');
+    if (state.net?.isMultiplayer) {
+      state.net.syncWorldEvent('container_opened', { containerId: data.id });
+    }
     return true;
+  }
+
+  function applyRemoteContainerOpened(containerId) {
+    if (!containerId || openedContainerIds.has(containerId)) return;
+    openedContainerIds.add(containerId);
+    for (const obj of activeInteractables) {
+      const d = obj.userData?.interactable;
+      if (d && d.id === containerId) {
+        d.opened = true;
+        d.sublabel = 'Already looted';
+        if (d.lidPivot) d.lidPivot.rotation.x = -1.9;
+        if (d.glint) d.glint.visible = false;
+      }
+    }
   }
 
   function spawnMinePOI(chunkGroup, oreNodes, poi, state) {
@@ -1285,20 +1304,21 @@ export function createWorldManager(scene, matLib, itemMgr) {
       chunkGroup.add(arm);
     }
 
-    // Blighted outer ridges & dead iron pillars outside track corridor (|x| > 22)
+    // Smooth rolling wasteland hills outside track corridor (|x| > 24)
     for (let r = 0; r < 5; r++) {
       const side = rand() > 0.5 ? 1 : -1;
-      const rx = side * (24 + rand() * 48);
+      const rx = side * (28 + rand() * 48);
       const rz = (rand() - 0.5) * CHUNK_LEN;
-      const rh = 2.5 + rand() * 8.5;
-      const rw = 5 + rand() * 11;
-      const ridge = new THREE.Mesh(
-        new THREE.ConeGeometry(rw, rh, 5),
+      const rh = 3.2 + rand() * 8.5;
+      const rw = 8 + rand() * 14;
+      const hill = new THREE.Mesh(
+        smoothHillGeo,
         r % 2 === 0 ? mats.ashGround : mats.stoneBastion
       );
-      ridge.position.set(rx, rh * 0.35, rz);
-      ridge.rotation.y = rand() * Math.PI;
-      chunkGroup.add(ridge);
+      hill.scale.set(rw, rh, rw * (0.9 + rand() * 0.45));
+      hill.position.set(rx, -0.4, rz);
+      hill.rotation.y = rand() * Math.PI;
+      chunkGroup.add(hill);
     }
 
     // Distance Milepost every 500m
@@ -1465,7 +1485,24 @@ export function createWorldManager(scene, matLib, itemMgr) {
     }
     rebuildActiveRegistries();
     state.notify(`Mined ${oreDef.name} (${count} drops${opts.minerBonus ? ' +Miner Bonus' : ''})!`, 'good');
+    if (state.net?.isMultiplayer) {
+      state.net.syncWorldEvent('ore_broken', { nodeId: node.id });
+    }
     return true;
+  }
+
+  function applyRemoteOreBroken(nodeId) {
+    if (!nodeId || brokenOreIds.has(nodeId)) return;
+    brokenOreIds.add(nodeId);
+    for (const ch of activeChunks.values()) {
+      for (const n of ch.oreNodes) {
+        if (n.id === nodeId && !n.broken) {
+          n.broken = true;
+          n.mesh.visible = false;
+        }
+      }
+    }
+    rebuildActiveRegistries();
   }
 
   function recenter(state) {
@@ -1512,6 +1549,8 @@ export function createWorldManager(scene, matLib, itemMgr) {
     update,
     damageOreNode,
     openLootContainer,
+    applyRemoteOreBroken,
+    applyRemoteContainerOpened,
     recenter,
     findNextPoiDist,
     isInsideOutpostSafezone,
