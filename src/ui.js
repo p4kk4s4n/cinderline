@@ -492,7 +492,7 @@ export function createUIManager(callbacks) {
       if (activeEconomyMode === 'gunsmith') {
         const upgHeader = document.createElement('h3');
         upgHeader.textContent = 'WORKBENCH WEAPON UPGRADES';
-        upgHeader.style.color = '#e3b254';
+        upgHeader.style.color = '#7a4c06';
         body.appendChild(upgHeader);
 
         const uGrid = document.createElement('div');
@@ -626,16 +626,16 @@ export function createUIManager(callbacks) {
 
     if (state.isBloodMoon && state.nightFactor > 0.35) {
       els.hudPhaseLabel.textContent = 'BLOOD ECLIPSE NIGHT';
-      els.hudPhaseLabel.style.color = '#ff5744';
+      els.hudPhaseLabel.style.color = '#a61f14';
     } else if (state.nightFactor > 0.55) {
-      els.hudPhaseLabel.textContent = 'Pitch-Black Night';
-      els.hudPhaseLabel.style.color = '#9eb6df';
+      els.hudPhaseLabel.textContent = 'Twilight Night';
+      els.hudPhaseLabel.style.color = '#26497a';
     } else if (state.nightFactor > 0.15) {
       els.hudPhaseLabel.textContent = 'Amber Dusk / Dawn';
-      els.hudPhaseLabel.style.color = '#e3a252';
+      els.hudPhaseLabel.style.color = '#8c4d08';
     } else {
-      els.hudPhaseLabel.textContent = 'Ash-Lit Day';
-      els.hudPhaseLabel.style.color = '#b69e79';
+      els.hudPhaseLabel.textContent = 'Sunlit Day';
+      els.hudPhaseLabel.style.color = '#4e3e2f';
     }
 
     if (state.classDef?.hasPocketWatch) {

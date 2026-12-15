@@ -1,11 +1,11 @@
 :root {
   --bg-void: #e6dfd3;
   --parchment: #faf4e8;
-  --parchment-light: #2d2219;
-  --parchment-muted: #6b5844;
+  --parchment-light: #1f1710;
+  --parchment-muted: #4e3e2f;
   --iron-dark: #4a535c;
   --brass: #c99234;
-  --brass-bright: #9e6b16;
+  --brass-bright: #7a4c06;
   --brass-dim: #c5ae86;
   --ember: #d95e22;
   --crimson: #b53429;
@@ -105,14 +105,14 @@ html, body {
 .brass-btn:active:not(:disabled) { transform: scale(0.97); }
 .brass-btn:disabled { opacity: 0.42; cursor: not-allowed; }
 .brass-btn.primary {
-  background: linear-gradient(180deg, #e2ab46, #b87f24);
-  border: 2px solid #8a5b12;
+  background: linear-gradient(180deg, #8f5911, #663d08);
+  border: 2px solid #4a2c04;
   border-radius: 12px;
   padding: 12px 28px;
   font-size: 1.05rem;
   letter-spacing: 0.08em;
-  color: #fffdf7;
-  box-shadow: 0 4px 16px rgba(184, 127, 36, 0.3);
+  color: #ffffff;
+  box-shadow: 0 4px 16px rgba(102, 61, 8, 0.32);
 }
 .brass-btn.mini { padding: 4px 9px; font-size: 0.78rem; }
 .brass-btn.active-dbg { background: #e8be6c; border-color: var(--brass-bright); color: #24190e; }
@@ -135,10 +135,10 @@ html, body {
   max-width: 1180px;
   max-height: 95vh;
   overflow-y: auto;
-  background: linear-gradient(180deg, rgba(48, 38, 29, 0.96), rgba(29, 23, 18, 0.97));
+  background: linear-gradient(180deg, rgba(252, 247, 236, 0.97), rgba(242, 231, 210, 0.98));
   border: 3px solid var(--brass);
   border-radius: 18px;
-  box-shadow: inset 0 0 0 2px var(--brass-dim), 0 20px 60px rgba(0, 0, 0, 0.72);
+  box-shadow: inset 0 0 0 2px var(--brass-dim), 0 20px 60px rgba(72, 54, 32, 0.28);
   padding: 20px 26px;
 }
 
@@ -353,7 +353,7 @@ html, body {
   transition: width 0.15s linear;
 }
 .progress-fill.crimson { background: linear-gradient(90deg, #9e241b, #e85838); }
-.finale-bar { margin-top: 6px; font-size: 0.78rem; color: #ff8e6b; font-family: "Courier New", monospace; }
+.finale-bar { margin-top: 6px; font-size: 0.78rem; color: #9c2419; font-family: "Courier New", monospace; font-weight: bold; }
 
 .hud-top-right {
   position: absolute;
@@ -423,8 +423,8 @@ html, body {
 #crosshair {
   font-size: 20px;
   line-height: 1;
-  color: rgba(244, 224, 185, 0.82);
-  text-shadow: 0 0 4px #000;
+  color: #1f1710;
+  text-shadow: 0 0 3px #ffffff, 0 0 6px #ffffff;
 }
 #hitmarker {
   position: absolute;
@@ -516,7 +516,7 @@ html, body {
   padding-top: 4px;
 }
 .status-effects { display: flex; gap: 6px; font-family: "Courier New", monospace; font-size: 0.72rem; }
-.status-tag { padding: 1px 6px; border: 1px solid #d44d39; color: #ffaba0; background: rgba(90, 20, 16, 0.55); }
+.status-tag { padding: 1px 6px; border: 1px solid #b53429; color: #8c1c14; background: rgba(248, 212, 206, 0.94); font-weight: bold; }
 
 /* Bottom Center Hotbar */
 .hud-bottom-center {
@@ -554,7 +554,7 @@ html, body {
   background: rgba(255, 248, 232, 0.98);
   box-shadow: 0 0 12px rgba(201, 146, 52, 0.35);
 }
-.slot-key { font-family: "Courier New", monospace; color: var(--brass); font-size: 0.7rem; }
+.slot-key { font-family: "Courier New", monospace; color: var(--brass-bright); font-size: 0.7rem; font-weight: bold; }
 .slot-name { color: var(--parchment-light); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .slot-count { font-family: "Courier New", monospace; color: var(--brass-bright); font-size: 0.72rem; text-align: right; }
 .sack-pill { padding: 4px 12px; font-family: "Courier New", monospace; font-size: 0.76rem; color: var(--parchment-muted); }
@@ -747,8 +747,8 @@ html, body {
   z-index: 16;
 }
 .mobile-pill-btn {
-  background: rgba(40, 31, 23, 0.85);
-  color: var(--parchment-light);
+  background: rgba(252, 246, 234, 0.92);
+  color: #1f1710;
   border: 1.5px solid var(--brass);
   border-radius: 999px;
   padding: 6px 12px;
@@ -773,14 +773,14 @@ html, body {
   width: 60px;
   height: 60px;
   border-radius: 50%;
-  background: rgba(42, 33, 25, 0.78);
-  color: var(--parchment-light);
-  border: 2px solid rgba(212, 157, 67, 0.85);
+  background: rgba(252, 246, 234, 0.92);
+  color: #1f1710;
+  border: 2px solid var(--brass);
   font-family: "Courier New", monospace;
   font-size: 0.72rem;
   font-weight: bold;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 4px 12px rgba(72, 54, 32, 0.28);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -796,7 +796,8 @@ html, body {
   width: 72px;
   height: 72px;
   grid-column: 3;
-  background: rgba(62, 48, 34, 0.86);
+  background: rgba(250, 241, 222, 0.95);
+  color: #1f1710;
   border-color: var(--brass-bright);
   font-size: 0.82rem;
 }
